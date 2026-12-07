@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/cadenya/cadenya-go/compare/v1.10.0...v1.11.0) (2026-12-07)
+
+
+### Features
+
+* tool elicitations, long-running tool tasks, and the sub-agent events setting ([#114](https://github.com/cadenya/cadenya-go/issues/114)) ([58bba06](https://github.com/cadenya/cadenya-go/commit/58bba06818c7016fd943df615101c2f8b7164db1))
+
 ## [1.10.0](https://github.com/cadenya/cadenya-go/compare/v1.9.0...v1.10.0) (2026-11-23)
 
 
