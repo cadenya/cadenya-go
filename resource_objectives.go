@@ -302,6 +302,114 @@ func (b *ObjectiveRetrieveDiagnosticsBuilder) ToParams() *ObjectiveRetrieveDiagn
 	return &p
 }
 
+type ObjectiveListElicitationsParams struct {
+	WorkspaceID *string                                         `json:"workspaceId,omitempty"`
+	Limit       *int32                                          `json:"limit,omitempty"`
+	Cursor      *string                                         `json:"cursor,omitempty"`
+	ToolCallID  *string                                         `json:"toolCallId,omitempty"`
+	State       *ObjectiveServiceListObjectiveElicitationsState `json:"state,omitempty"`
+}
+
+// ObjectiveListElicitationsBuilder builds a ObjectiveListElicitationsParams fluently.
+type ObjectiveListElicitationsBuilder struct {
+	params ObjectiveListElicitationsParams
+}
+
+func (b *ObjectiveListElicitationsBuilder) WorkspaceID(v string) *ObjectiveListElicitationsBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ObjectiveListElicitationsBuilder) Limit(v int32) *ObjectiveListElicitationsBuilder {
+	b.params.Limit = &v
+	return b
+}
+
+func (b *ObjectiveListElicitationsBuilder) Cursor(v string) *ObjectiveListElicitationsBuilder {
+	b.params.Cursor = &v
+	return b
+}
+
+func (b *ObjectiveListElicitationsBuilder) ToolCallID(v string) *ObjectiveListElicitationsBuilder {
+	b.params.ToolCallID = &v
+	return b
+}
+
+func (b *ObjectiveListElicitationsBuilder) State(v ObjectiveServiceListObjectiveElicitationsState) *ObjectiveListElicitationsBuilder {
+	b.params.State = &v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ObjectiveListElicitationsBuilder) ToParams() *ObjectiveListElicitationsParams {
+	p := b.params
+	return &p
+}
+
+type ObjectiveRetrieveElicitationParams struct {
+	WorkspaceID   *string `json:"workspaceId,omitempty"`
+	ElicitationID string  `json:"elicitationId"`
+}
+
+// ObjectiveRetrieveElicitationBuilder builds a ObjectiveRetrieveElicitationParams fluently.
+type ObjectiveRetrieveElicitationBuilder struct {
+	params ObjectiveRetrieveElicitationParams
+}
+
+func (b *ObjectiveRetrieveElicitationBuilder) WorkspaceID(v string) *ObjectiveRetrieveElicitationBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ObjectiveRetrieveElicitationBuilder) ElicitationID(v string) *ObjectiveRetrieveElicitationBuilder {
+	b.params.ElicitationID = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ObjectiveRetrieveElicitationBuilder) ToParams() *ObjectiveRetrieveElicitationParams {
+	p := b.params
+	return &p
+}
+
+type ObjectiveRespondToElicitationParams struct {
+	WorkspaceID   *string                                     `json:"workspaceId,omitempty"`
+	ElicitationID string                                      `json:"elicitationId"`
+	Action        RespondToObjectiveElicitationRequestAction2 `json:"action"`
+	Content       map[string]any                              `json:"content,omitempty"`
+}
+
+// ObjectiveRespondToElicitationBuilder builds a ObjectiveRespondToElicitationParams fluently.
+type ObjectiveRespondToElicitationBuilder struct {
+	params ObjectiveRespondToElicitationParams
+}
+
+func (b *ObjectiveRespondToElicitationBuilder) WorkspaceID(v string) *ObjectiveRespondToElicitationBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ObjectiveRespondToElicitationBuilder) ElicitationID(v string) *ObjectiveRespondToElicitationBuilder {
+	b.params.ElicitationID = v
+	return b
+}
+
+func (b *ObjectiveRespondToElicitationBuilder) Action(v RespondToObjectiveElicitationRequestAction2) *ObjectiveRespondToElicitationBuilder {
+	b.params.Action = v
+	return b
+}
+
+func (b *ObjectiveRespondToElicitationBuilder) Content(v map[string]any) *ObjectiveRespondToElicitationBuilder {
+	b.params.Content = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ObjectiveRespondToElicitationBuilder) ToParams() *ObjectiveRespondToElicitationParams {
+	p := b.params
+	return &p
+}
+
 type ObjectiveListEventsParams struct {
 	WorkspaceID  *string `json:"workspaceId,omitempty"`
 	Limit        *int32  `json:"limit,omitempty"`
@@ -930,6 +1038,12 @@ type ObjectiveResources interface {
 	ListContextWindows(ctx context.Context, objectiveID string, params *ObjectiveListContextWindowsParams, opts ...RequestOption) (*Page[ObjectiveContextWindow], error)
 	// Get objective context usage
 	RetrieveDiagnostics(ctx context.Context, objectiveID string, params *ObjectiveRetrieveDiagnosticsParams, opts ...RequestOption) (*GetObjectiveDiagnosticsResponse, error)
+	// List objective elicitations
+	ListElicitations(ctx context.Context, objectiveID string, params *ObjectiveListElicitationsParams, opts ...RequestOption) (*Page[ObjectiveElicitation], error)
+	// Get an objective elicitation by ID
+	RetrieveElicitation(ctx context.Context, objectiveID string, params *ObjectiveRetrieveElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error)
+	// Respond to an elicitation
+	RespondToElicitation(ctx context.Context, objectiveID string, params *ObjectiveRespondToElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error)
 	// List objective events
 	ListEvents(ctx context.Context, objectiveID string, params *ObjectiveListEventsParams, opts ...RequestOption) (*Page[ObjectiveEvent], error)
 	// Stream objective events
@@ -1194,6 +1308,114 @@ func (s *objectivesService) RetrieveDiagnostics(ctx context.Context, objectiveID
 	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/diagnostics", segWorkspaceID, segObjectiveID)
 	var out GetObjectiveDiagnosticsResponse
 	if err := s.core.do(ctx, "GET", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *objectivesService) ListElicitations(ctx context.Context, objectiveID string, params *ObjectiveListElicitationsParams, opts ...RequestOption) (*Page[ObjectiveElicitation], error) {
+	if params == nil {
+		params = &ObjectiveListElicitationsParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segObjectiveID, err := pathSegment("objectiveId", objectiveID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/elicitations", segWorkspaceID, segObjectiveID)
+	q := url.Values{}
+	if params.Limit != nil {
+		q.Set("limit", strconv.FormatInt(int64(*params.Limit), 10))
+	}
+	if params.Cursor != nil {
+		q.Set("cursor", (*params.Cursor))
+	}
+	if params.ToolCallID != nil {
+		q.Set("toolCallId", (*params.ToolCallID))
+	}
+	if params.State != nil {
+		q.Set("state", string(*params.State))
+	}
+	var out ListObjectiveElicitationsResponse
+	if err := s.core.do(ctx, "GET", path, q, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	nextCursor := ""
+	if out.Pagination != nil {
+		nextCursor = out.Pagination.NextCursor
+	}
+	base := *params
+	fetch := func(ctx context.Context, cursor string) (*Page[ObjectiveElicitation], error) {
+		p := base
+		p.Cursor = &cursor
+		return s.ListElicitations(ctx, objectiveID, &p, opts...)
+	}
+	return newPage(out.Items, nextCursor, fetch), nil
+}
+
+func (s *objectivesService) RetrieveElicitation(ctx context.Context, objectiveID string, params *ObjectiveRetrieveElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error) {
+	if params == nil {
+		params = &ObjectiveRetrieveElicitationParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segObjectiveID, err := pathSegment("objectiveId", objectiveID)
+	if err != nil {
+		return nil, err
+	}
+	segElicitationID, err := pathSegment("elicitationId", params.ElicitationID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/elicitations/%s", segWorkspaceID, segObjectiveID, segElicitationID)
+	var out ObjectiveElicitation
+	if err := s.core.do(ctx, "GET", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *objectivesService) RespondToElicitation(ctx context.Context, objectiveID string, params *ObjectiveRespondToElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error) {
+	if params == nil {
+		params = &ObjectiveRespondToElicitationParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segObjectiveID, err := pathSegment("objectiveId", objectiveID)
+	if err != nil {
+		return nil, err
+	}
+	segElicitationID, err := pathSegment("elicitationId", params.ElicitationID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/elicitations/%s:respond", segWorkspaceID, segObjectiveID, segElicitationID)
+	body := map[string]any{}
+	body["action"] = params.Action
+	if params.Content != nil {
+		body["content"] = params.Content
+	}
+	var out ObjectiveElicitation
+	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
 		return nil, err
 	}
 	return &out, nil

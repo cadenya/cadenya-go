@@ -593,6 +593,28 @@ func main() {
 		_, err := client.Objectives().RetrieveDiagnostics(ctx, "sample", decode[sdk.ObjectiveRetrieveDiagnosticsParams](`{"workspaceId":"sample"}`))
 		return err
 	})
+	run("ObjectiveService_ListObjectiveElicitations", func() error {
+		page, err := client.Objectives().ListElicitations(ctx, "sample", decode[sdk.ObjectiveListElicitationsParams](`{"cursor":"sample","limit":1,"state":"OBJECTIVE_ELICITATION_STATE_CREATED","toolCallId":"sample","workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("ObjectiveService_GetObjectiveElicitation", func() error {
+		_, err := client.Objectives().RetrieveElicitation(ctx, "sample", decode[sdk.ObjectiveRetrieveElicitationParams](`{"elicitationId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("ObjectiveService_RespondToObjectiveElicitation", func() error {
+		_, err := client.Objectives().RespondToElicitation(ctx, "sample", decode[sdk.ObjectiveRespondToElicitationParams](`{"action":"ELICITATION_ACTION_ACCEPT","content":{},"elicitationId":"sample","workspaceId":"sample"}`))
+		return err
+	})
 	run("ObjectiveService_ListObjectiveEvents", func() error {
 		page, err := client.Objectives().ListEvents(ctx, "sample", decode[sdk.ObjectiveListEventsParams](`{"cursor":"sample","includeInfo":true,"labels":"sample","limit":1,"sinceEventId":"sample","sortOrder":"sample","windowId":"sample","workspaceId":"sample"}`))
 		if err != nil {

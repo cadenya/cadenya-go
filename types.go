@@ -902,6 +902,25 @@ type AgentVariationInfo struct {
 	AgentPoolCount int32 `json:"agentPoolCount"`
 }
 
+// Which events of this agent's sub-agents appear on the event stream and
+//
+//	history of its own widget conversations. Unset means none.
+//
+//	The setting covers the sub-agents an objective starts directly. A
+//	sub-agent's own sub-agents surface only while every agent on the path
+//	also sets it, and at the lowest level on that path. It is read when an
+//	objective starts: changing it does not affect objectives already
+//	running. A session that can see a sub-agent's event can also act on it
+//	(approve or deny the tool call, answer the request for input).
+type AgentVariationSpecSubAgentEvents string
+
+const (
+	AgentVariationSpecSubAgentEventsSubAgentEventsUnspecified AgentVariationSpecSubAgentEvents = "SUB_AGENT_EVENTS_UNSPECIFIED"
+	AgentVariationSpecSubAgentEventsSubAgentEventsNone        AgentVariationSpecSubAgentEvents = "SUB_AGENT_EVENTS_NONE"
+	AgentVariationSpecSubAgentEventsSubAgentEventsInteractive AgentVariationSpecSubAgentEvents = "SUB_AGENT_EVENTS_INTERACTIVE"
+	AgentVariationSpecSubAgentEventsSubAgentEventsAll         AgentVariationSpecSubAgentEvents = "SUB_AGENT_EVENTS_ALL"
+)
+
 // AgentVariationSpec defines the complete operational configuration for a
 //
 //	variation, including assignments. Reads always populate both assignment lists,
@@ -946,6 +965,16 @@ type AgentVariationSpec struct {
 	//  On create, omitted or empty means no layers. On update, selecting
 	//  spec.memory_layer_assignments replaces the entire list; empty clears it.
 	MemoryLayerAssignments []VariationMemoryLayerAssignment `json:"memoryLayerAssignments,omitempty"`
+	// Which events of this agent's sub-agents appear on the event stream and
+	//  history of its own widget conversations. Unset means none.
+	//
+	//  The setting covers the sub-agents an objective starts directly. A
+	//  sub-agent's own sub-agents surface only while every agent on the path
+	//  also sets it, and at the lowest level on that path. It is read when an
+	//  objective starts: changing it does not affect objectives already
+	//  running. A session that can see a sub-agent's event can also act on it
+	//  (approve or deny the tool call, answer the request for input).
+	SubAgentEvents *AgentVariationSpecSubAgentEvents `json:"subAgentEvents,omitempty"`
 }
 
 // CompactionConfig defines how context window compaction behaves for objectives using this variation.
@@ -2270,6 +2299,11 @@ type ListObjectiveContextWindowsResponse struct {
 	Pagination *PageModel               `json:"pagination,omitempty"`
 }
 
+type ListObjectiveElicitationsResponse struct {
+	Items      []ObjectiveElicitation `json:"items"`
+	Pagination *PageModel             `json:"pagination,omitempty"`
+}
+
 type ListObjectiveEventsResponse struct {
 	Items      []ObjectiveEvent `json:"items"`
 	Pagination *PageModel       `json:"pagination,omitempty"`
@@ -3092,6 +3126,81 @@ type ObjectiveDiagnostics struct {
 	CachedInputTokens int32 `json:"cachedInputTokens"`
 }
 
+type ObjectiveElicitationState string
+
+const (
+	ObjectiveElicitationStateObjectiveElicitationStateUnspecified ObjectiveElicitationState = "OBJECTIVE_ELICITATION_STATE_UNSPECIFIED"
+	ObjectiveElicitationStateObjectiveElicitationStateCreated     ObjectiveElicitationState = "OBJECTIVE_ELICITATION_STATE_CREATED"
+	ObjectiveElicitationStateObjectiveElicitationStatePending     ObjectiveElicitationState = "OBJECTIVE_ELICITATION_STATE_PENDING"
+	ObjectiveElicitationStateObjectiveElicitationStateResponded   ObjectiveElicitationState = "OBJECTIVE_ELICITATION_STATE_RESPONDED"
+	ObjectiveElicitationStateObjectiveElicitationStateExpired     ObjectiveElicitationState = "OBJECTIVE_ELICITATION_STATE_EXPIRED"
+	ObjectiveElicitationStateObjectiveElicitationStateCancelled   ObjectiveElicitationState = "OBJECTIVE_ELICITATION_STATE_CANCELLED"
+)
+
+// ObjectiveElicitation is one request for input that a tool's server made
+//
+//	while a tool call was running. The tool call waits until every elicitation
+//	of its current turn has a response, then runs again with the responses.
+type ObjectiveElicitation struct {
+	Metadata *OperationMetadata        `json:"metadata"`
+	Data     *ObjectiveElicitationData `json:"data"`
+	State    ObjectiveElicitationState `json:"state"`
+	// The response, set once the elicitation is responded.
+	Response *ObjectiveElicitationResponse `json:"response,omitempty"`
+	Info     *ObjectiveElicitationInfo     `json:"info,omitempty"`
+}
+
+type ObjectiveElicitationDataMode string
+
+const (
+	ObjectiveElicitationDataModeElicitationModeUnspecified ObjectiveElicitationDataMode = "ELICITATION_MODE_UNSPECIFIED"
+	ObjectiveElicitationDataModeElicitationModeForm        ObjectiveElicitationDataMode = "ELICITATION_MODE_FORM"
+)
+
+// ObjectiveElicitationData is the request as the tool's server sent it.
+type ObjectiveElicitationData struct {
+	// The tool call that is waiting on this elicitation.
+	ToolCallID string `json:"toolCallId"`
+	// Which round of the tool call this elicitation belongs to, starting at 1.
+	//  A server may ask again after it receives the responses of a round.
+	TurnSequence int32 `json:"turnSequence"`
+	// The server's own identifier for this request within its round.
+	RequestKey string                       `json:"requestKey"`
+	Mode       ObjectiveElicitationDataMode `json:"mode"`
+	// The server's prompt to show the responder.
+	Message string `json:"message"`
+	// A JSON schema of the input to collect. It has top-level properties only.
+	RequestedSchema map[string]any `json:"requestedSchema,omitempty"`
+}
+
+// ObjectiveElicitationInfo holds the timestamps of the elicitation's lifecycle.
+type ObjectiveElicitationInfo struct {
+	// When the elicitation became open for a response.
+	OpenedAt *time.Time `json:"openedAt,omitempty"`
+	// When the response was recorded.
+	RespondedAt *time.Time `json:"respondedAt,omitempty"`
+	// When the elicitation expires if it has no response.
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+}
+
+type ObjectiveElicitationResponseAction string
+
+const (
+	ObjectiveElicitationResponseActionElicitationActionUnspecified ObjectiveElicitationResponseAction = "ELICITATION_ACTION_UNSPECIFIED"
+	ObjectiveElicitationResponseActionElicitationActionAccept      ObjectiveElicitationResponseAction = "ELICITATION_ACTION_ACCEPT"
+	ObjectiveElicitationResponseActionElicitationActionDecline     ObjectiveElicitationResponseAction = "ELICITATION_ACTION_DECLINE"
+	ObjectiveElicitationResponseActionElicitationActionCancel      ObjectiveElicitationResponseAction = "ELICITATION_ACTION_CANCEL"
+)
+
+// ObjectiveElicitationResponse is what the responder chose and submitted.
+type ObjectiveElicitationResponse struct {
+	Action ObjectiveElicitationResponseAction `json:"action"`
+	// The submitted input. Set only when action is ELICITATION_ACTION_ACCEPT.
+	Content map[string]any `json:"content,omitempty"`
+	// The profile that responded.
+	RespondedBy *Profile `json:"respondedBy,omitempty"`
+}
+
 // Episodic is used to configure the episodic memory for the objective
 type ObjectiveEpisodicConfig struct {
 	// The caller-supplied episodic key. Objectives created with the same key
@@ -3150,29 +3259,33 @@ type ObjectiveEvent struct {
 // ObjectiveEventData is a oneOf union; at most one variant is non-nil. All variants
 // nil means the union was unset (protobuf empty/default) in the response.
 type ObjectiveEventData struct {
-	UserMessage            *ObjectiveEventData_UserMessage            `json:"-"`
-	ToolApprovalRequested  *ObjectiveEventData_ToolApprovalRequested  `json:"-"`
-	ToolApproved           *ObjectiveEventData_ToolApproved           `json:"-"`
-	ToolDenied             *ObjectiveEventData_ToolDenied             `json:"-"`
-	ToolCalled             *ObjectiveEventData_ToolCalled             `json:"-"`
-	Error                  *ObjectiveEventData_Error                  `json:"-"`
-	AssistantMessage       *ObjectiveEventData_AssistantMessage       `json:"-"`
-	ToolResult             *ObjectiveEventData_ToolResult             `json:"-"`
-	ToolError              *ObjectiveEventData_ToolError              `json:"-"`
-	ContextWindowCompacted *ObjectiveEventData_ContextWindowCompacted `json:"-"`
-	MemoryRead             *ObjectiveEventData_MemoryRead             `json:"-"`
-	Cancelled              *ObjectiveEventData_Cancelled              `json:"-"`
-	SubAgentSpawned        *ObjectiveEventData_SubAgentSpawned        `json:"-"`
-	SubAgentUpdated        *ObjectiveEventData_SubAgentUpdated        `json:"-"`
-	Finalized              *ObjectiveEventData_Finalized              `json:"-"`
-	Notice                 *ObjectiveEventData_Notice                 `json:"-"`
-	TimedOut               *ObjectiveEventData_TimedOut               `json:"-"`
-	Reasoning              *ObjectiveEventData_Reasoning              `json:"-"`
-	StateChanged           *ObjectiveEventData_StateChanged           `json:"-"`
-	Heartbeat              *ObjectiveEventData_Heartbeat              `json:"-"`
-	Interrupted            *ObjectiveEventData_Interrupted            `json:"-"`
-	AssistantMessageDelta  *ObjectiveEventData_AssistantMessageDelta  `json:"-"`
-	ReasoningDelta         *ObjectiveEventData_ReasoningDelta         `json:"-"`
+	UserMessage              *ObjectiveEventData_UserMessage              `json:"-"`
+	ToolApprovalRequested    *ObjectiveEventData_ToolApprovalRequested    `json:"-"`
+	ToolApproved             *ObjectiveEventData_ToolApproved             `json:"-"`
+	ToolDenied               *ObjectiveEventData_ToolDenied               `json:"-"`
+	ToolCalled               *ObjectiveEventData_ToolCalled               `json:"-"`
+	Error                    *ObjectiveEventData_Error                    `json:"-"`
+	AssistantMessage         *ObjectiveEventData_AssistantMessage         `json:"-"`
+	ToolResult               *ObjectiveEventData_ToolResult               `json:"-"`
+	ToolError                *ObjectiveEventData_ToolError                `json:"-"`
+	ContextWindowCompacted   *ObjectiveEventData_ContextWindowCompacted   `json:"-"`
+	MemoryRead               *ObjectiveEventData_MemoryRead               `json:"-"`
+	Cancelled                *ObjectiveEventData_Cancelled                `json:"-"`
+	SubAgentSpawned          *ObjectiveEventData_SubAgentSpawned          `json:"-"`
+	SubAgentUpdated          *ObjectiveEventData_SubAgentUpdated          `json:"-"`
+	Finalized                *ObjectiveEventData_Finalized                `json:"-"`
+	Notice                   *ObjectiveEventData_Notice                   `json:"-"`
+	TimedOut                 *ObjectiveEventData_TimedOut                 `json:"-"`
+	Reasoning                *ObjectiveEventData_Reasoning                `json:"-"`
+	StateChanged             *ObjectiveEventData_StateChanged             `json:"-"`
+	Heartbeat                *ObjectiveEventData_Heartbeat                `json:"-"`
+	Interrupted              *ObjectiveEventData_Interrupted              `json:"-"`
+	AssistantMessageDelta    *ObjectiveEventData_AssistantMessageDelta    `json:"-"`
+	ReasoningDelta           *ObjectiveEventData_ReasoningDelta           `json:"-"`
+	ToolElicitationRequested *ObjectiveEventData_ToolElicitationRequested `json:"-"`
+	ToolElicitationResponded *ObjectiveEventData_ToolElicitationResponded `json:"-"`
+	ToolTaskStarted          *ObjectiveEventData_ToolTaskStarted          `json:"-"`
+	ToolTaskFinished         *ObjectiveEventData_ToolTaskFinished         `json:"-"`
 }
 
 func (u ObjectiveEventData) MarshalJSON() ([]byte, error) {
@@ -3268,6 +3381,22 @@ func (u ObjectiveEventData) MarshalJSON() ([]byte, error) {
 	}
 	if u.ReasoningDelta != nil {
 		chosen = u.ReasoningDelta
+		count++
+	}
+	if u.ToolElicitationRequested != nil {
+		chosen = u.ToolElicitationRequested
+		count++
+	}
+	if u.ToolElicitationResponded != nil {
+		chosen = u.ToolElicitationResponded
+		count++
+	}
+	if u.ToolTaskStarted != nil {
+		chosen = u.ToolTaskStarted
+		count++
+	}
+	if u.ToolTaskFinished != nil {
+		chosen = u.ToolTaskFinished
 		count++
 	}
 	if count == 0 {
@@ -3417,6 +3546,30 @@ func NewObjectiveEventDataReasoningDelta(v ObjectiveEventData_ReasoningDelta) Ob
 	return ObjectiveEventData{ReasoningDelta: &v}
 }
 
+// NewObjectiveEventDataToolElicitationRequested returns a ObjectiveEventData with the ToolElicitationRequested variant selected.
+func NewObjectiveEventDataToolElicitationRequested(v ObjectiveEventData_ToolElicitationRequested) ObjectiveEventData {
+	v.Type = "toolElicitationRequested"
+	return ObjectiveEventData{ToolElicitationRequested: &v}
+}
+
+// NewObjectiveEventDataToolElicitationResponded returns a ObjectiveEventData with the ToolElicitationResponded variant selected.
+func NewObjectiveEventDataToolElicitationResponded(v ObjectiveEventData_ToolElicitationResponded) ObjectiveEventData {
+	v.Type = "toolElicitationResponded"
+	return ObjectiveEventData{ToolElicitationResponded: &v}
+}
+
+// NewObjectiveEventDataToolTaskStarted returns a ObjectiveEventData with the ToolTaskStarted variant selected.
+func NewObjectiveEventDataToolTaskStarted(v ObjectiveEventData_ToolTaskStarted) ObjectiveEventData {
+	v.Type = "toolTaskStarted"
+	return ObjectiveEventData{ToolTaskStarted: &v}
+}
+
+// NewObjectiveEventDataToolTaskFinished returns a ObjectiveEventData with the ToolTaskFinished variant selected.
+func NewObjectiveEventDataToolTaskFinished(v ObjectiveEventData_ToolTaskFinished) ObjectiveEventData {
+	v.Type = "toolTaskFinished"
+	return ObjectiveEventData{ToolTaskFinished: &v}
+}
+
 func (u *ObjectiveEventData) UnmarshalJSON(data []byte) error {
 	*u = ObjectiveEventData{}
 	var probe struct {
@@ -3498,6 +3651,18 @@ func (u *ObjectiveEventData) UnmarshalJSON(data []byte) error {
 	case "reasoningDelta":
 		u.ReasoningDelta = new(ObjectiveEventData_ReasoningDelta)
 		return json.Unmarshal(data, u.ReasoningDelta)
+	case "toolElicitationRequested":
+		u.ToolElicitationRequested = new(ObjectiveEventData_ToolElicitationRequested)
+		return json.Unmarshal(data, u.ToolElicitationRequested)
+	case "toolElicitationResponded":
+		u.ToolElicitationResponded = new(ObjectiveEventData_ToolElicitationResponded)
+		return json.Unmarshal(data, u.ToolElicitationResponded)
+	case "toolTaskStarted":
+		u.ToolTaskStarted = new(ObjectiveEventData_ToolTaskStarted)
+		return json.Unmarshal(data, u.ToolTaskStarted)
+	case "toolTaskFinished":
+		u.ToolTaskFinished = new(ObjectiveEventData_ToolTaskFinished)
+		return json.Unmarshal(data, u.ToolTaskFinished)
 	}
 	return fmt.Errorf("ObjectiveEventData: unknown type %q", probe.Tag)
 }
@@ -3798,6 +3963,8 @@ const (
 	ObjectiveToolCallExecutionStatusToolCallExecutionStatusErrored           ObjectiveToolCallExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_ERRORED"
 	ObjectiveToolCallExecutionStatusToolCallExecutionStatusWaitingForContent ObjectiveToolCallExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT"
 	ObjectiveToolCallExecutionStatusToolCallExecutionStatusInterrupted       ObjectiveToolCallExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"
+	ObjectiveToolCallExecutionStatusToolCallExecutionStatusWaitingForInput   ObjectiveToolCallExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT"
+	ObjectiveToolCallExecutionStatusToolCallExecutionStatusWaitingForTask    ObjectiveToolCallExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"
 )
 
 // ObjectiveToolCall is a record of a tool call made during an objective's execution.
@@ -3832,6 +3999,9 @@ type ObjectiveToolCallInfo struct {
 	CreatedBy *Profile           `json:"createdBy,omitempty"`
 	Tool      *BareMetadata      `json:"tool,omitempty"`
 	ToolSet   *BareMetadata      `json:"toolSet,omitempty"`
+	// The long-running task this tool call waits on. Set only when the tool's
+	//  server answered the call with a task.
+	Task *ObjectiveToolCallTask `json:"task,omitempty"`
 }
 
 // ObjectiveToolCallResult is the content a tool returned after execution.
@@ -3955,6 +4125,37 @@ type ObjectiveToolCallResult_TextBlock struct {
 	SizeBytes *string `json:"sizeBytes,omitempty"`
 }
 
+type ObjectiveToolCallTaskState string
+
+const (
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateUnspecified   ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_UNSPECIFIED"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateWorking       ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_WORKING"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateInputRequired ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_INPUT_REQUIRED"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateCompleted     ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_COMPLETED"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateFailed        ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_FAILED"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateCancelled     ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_CANCELLED"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateLost          ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_LOST"
+	ObjectiveToolCallTaskStateObjectiveToolCallTaskStateTimedOut      ObjectiveToolCallTaskState = "OBJECTIVE_TOOL_CALL_TASK_STATE_TIMED_OUT"
+)
+
+// ObjectiveToolCallTask describes the long-running task a tool's server
+//
+//	started in place of an immediate result. The tool call waits for the task
+//	and takes the task's result as its own.
+type ObjectiveToolCallTask struct {
+	State ObjectiveToolCallTaskState `json:"state"`
+	// The server's latest description of the task's progress.
+	StatusMessage *string `json:"statusMessage,omitempty"`
+	// When the server started the task.
+	StartedAt time.Time `json:"startedAt"`
+	// When the task's state was last read from the server.
+	LastPolledAt *time.Time `json:"lastPolledAt,omitempty"`
+	// When the task reached a final state.
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	// When the tool call stops waiting if the task has not finished.
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
 // Current status of the tool call
 type ObjectiveToolCallWithResultStatus string
 
@@ -3976,6 +4177,8 @@ const (
 	ObjectiveToolCallWithResultExecutionStatusToolCallExecutionStatusErrored           ObjectiveToolCallWithResultExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_ERRORED"
 	ObjectiveToolCallWithResultExecutionStatusToolCallExecutionStatusWaitingForContent ObjectiveToolCallWithResultExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT"
 	ObjectiveToolCallWithResultExecutionStatusToolCallExecutionStatusInterrupted       ObjectiveToolCallWithResultExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"
+	ObjectiveToolCallWithResultExecutionStatusToolCallExecutionStatusWaitingForInput   ObjectiveToolCallWithResultExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT"
+	ObjectiveToolCallWithResultExecutionStatusToolCallExecutionStatusWaitingForTask    ObjectiveToolCallWithResultExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"
 )
 
 // ObjectiveToolCallWithResult is an ObjectiveToolCall plus the content the
@@ -4328,6 +4531,30 @@ type ResourceMetadata struct {
 	CreatedAt time.Time `json:"createdAt"`
 	// Timestamp when this resource was last updated
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+// The responder's choice.
+type RespondToObjectiveElicitationRequestAction string
+
+const (
+	RespondToObjectiveElicitationRequestActionElicitationActionUnspecified RespondToObjectiveElicitationRequestAction = "ELICITATION_ACTION_UNSPECIFIED"
+	RespondToObjectiveElicitationRequestActionElicitationActionAccept      RespondToObjectiveElicitationRequestAction = "ELICITATION_ACTION_ACCEPT"
+	RespondToObjectiveElicitationRequestActionElicitationActionDecline     RespondToObjectiveElicitationRequestAction = "ELICITATION_ACTION_DECLINE"
+	RespondToObjectiveElicitationRequestActionElicitationActionCancel      RespondToObjectiveElicitationRequestAction = "ELICITATION_ACTION_CANCEL"
+)
+
+type RespondToObjectiveElicitationRequest struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// The ID of the objective. Supports "external_id:" prefix for external IDs.
+	ObjectiveID *string `json:"objectiveId,omitempty"`
+	// The ID of the elicitation to respond to
+	ElicitationID *string `json:"elicitationId,omitempty"`
+	// The responder's choice.
+	Action RespondToObjectiveElicitationRequestAction `json:"action"`
+	// The input to submit. Required when action is ELICITATION_ACTION_ACCEPT
+	//  and must match the elicitation's requested schema. Must be unset for any
+	//  other action.
+	Content map[string]any `json:"content,omitempty"`
 }
 
 // Restore tool request
@@ -5091,6 +5318,52 @@ type ToolEffective_WidgetArgumentExposure struct {
 	Source  *ToolEffective_Source `json:"source"`
 }
 
+// ToolElicitationRequested reports that a tool's server asked for input and
+//
+//	the request is open for a response. Respond with the
+//	RespondToObjectiveElicitation RPC. The tool call waits until every
+//	elicitation of its current turn has a response.
+type ToolElicitationRequested struct {
+	// The ID of the objective tool call record that is waiting for input.
+	ToolCallID string `json:"toolCallId"`
+	// The elicitation, including its message and requested schema.
+	Elicitation *ObjectiveElicitation `json:"elicitation"`
+	// The tool whose server is asking for input.
+	Tool *CallableTool `json:"tool,omitempty"`
+	// The name the model called the tool by, as it appears in the assistant
+	//  message's toolCalls[].functionName.
+	LlmToolName string `json:"llmToolName"`
+}
+
+// The responder's choice.
+type ToolElicitationRespondedAction string
+
+const (
+	ToolElicitationRespondedActionElicitationActionUnspecified ToolElicitationRespondedAction = "ELICITATION_ACTION_UNSPECIFIED"
+	ToolElicitationRespondedActionElicitationActionAccept      ToolElicitationRespondedAction = "ELICITATION_ACTION_ACCEPT"
+	ToolElicitationRespondedActionElicitationActionDecline     ToolElicitationRespondedAction = "ELICITATION_ACTION_DECLINE"
+	ToolElicitationRespondedActionElicitationActionCancel      ToolElicitationRespondedAction = "ELICITATION_ACTION_CANCEL"
+)
+
+// ToolElicitationResponded reports that an elicitation received a response.
+type ToolElicitationResponded struct {
+	// The ID of the objective tool call record that was waiting for input.
+	ToolCallID string `json:"toolCallId"`
+	// The ID of the elicitation that was responded to.
+	ElicitationID string `json:"elicitationId"`
+	// The responder's choice.
+	Action ToolElicitationRespondedAction `json:"action"`
+	// The profile that responded.
+	RespondedBy *Profile `json:"respondedBy,omitempty"`
+	// The submitted input. Set only when action is ELICITATION_ACTION_ACCEPT.
+	Content map[string]any `json:"content,omitempty"`
+	// The tool whose server asked for input.
+	Tool *CallableTool `json:"tool,omitempty"`
+	// The name the model called the tool by, as it appears in the assistant
+	//  message's toolCalls[].functionName.
+	LlmToolName string `json:"llmToolName"`
+}
+
 type ToolError struct {
 	// The ID of the objective tool call record that encountered an error during execution.
 	ToolCallID string `json:"toolCallId"`
@@ -5714,6 +5987,15 @@ type ToolSetAdapter_MCP struct {
 	//  being synced ahead of time. Just-in-time tool sets are excluded from
 	//  the background sync system.
 	JustInTime *ToolSetAdapter_JustInTime `json:"justInTime,omitempty"`
+	// How long a tool call waits for a response when the server asks for
+	//  input (an elicitation). When the time passes with no response, the
+	//  tool call fails. Defaults to 24 hours.
+	ElicitationTimeout *string `json:"elicitationTimeout,omitempty"`
+	// How long a tool call waits when the server answers it with a
+	//  long-running task. The time keeps running while the task waits for
+	//  input. When it passes, the task is cancelled and the tool call fails.
+	//  Defaults to 24 hours.
+	TaskTimeout *string `json:"taskTimeout,omitempty"`
 }
 
 // ToolSetAdapter_OpenAPI is a oneOf union; at most one variant is non-nil. All variants
@@ -6197,6 +6479,36 @@ func (u *ToolSpec_Config) UnmarshalJSON(data []byte) error {
 		return json.Unmarshal(data, u.Bare)
 	}
 	return fmt.Errorf("ToolSpec_Config: unknown type %q", probe.Tag)
+}
+
+// ToolTaskFinished reports that a tool call stopped waiting for its task.
+//
+//	A completed task is followed by the tool result event.
+type ToolTaskFinished struct {
+	// The ID of the objective tool call record that waited for the task.
+	ToolCallID string `json:"toolCallId"`
+	// The task in its final state.
+	Task *ObjectiveToolCallTask `json:"task"`
+	// The tool whose server ran the task.
+	Tool *CallableTool `json:"tool,omitempty"`
+	// The name the model called the tool by, as it appears in the assistant
+	//  message's toolCalls[].functionName.
+	LlmToolName string `json:"llmToolName"`
+}
+
+// ToolTaskStarted reports that a tool's server answered a call with a
+//
+//	long-running task. The tool call waits for the task; no action is needed.
+type ToolTaskStarted struct {
+	// The ID of the objective tool call record that waits for the task.
+	ToolCallID string `json:"toolCallId"`
+	// The task as the server first reported it.
+	Task *ObjectiveToolCallTask `json:"task"`
+	// The tool whose server started the task.
+	Tool *CallableTool `json:"tool,omitempty"`
+	// The name the model called the tool by, as it appears in the assistant
+	//  message's toolCalls[].functionName.
+	LlmToolName string `json:"llmToolName"`
 }
 
 // Controls whether matching tool calls may expose their final arguments to
@@ -6779,30 +7091,34 @@ const (
 type WebhookDeliveryDataEventType string
 
 const (
-	WebhookDeliveryDataEventTypeObjectiveEventTypeUnspecified            WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_UNSPECIFIED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeUserMessage            WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_USER_MESSAGE"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeToolApprovalRequested  WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeToolApproved           WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeToolDenied             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_DENIED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeToolCalled             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_CALLED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeError                  WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_ERROR"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeAssistantMessage       WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeToolResult             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_RESULT"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeToolError              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ERROR"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeContextWindowCompacted WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeMemoryRead             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_MEMORY_READ"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeCancelled              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_CANCELLED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeSubAgentSpawned        WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeSubAgentUpdated        WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeFinalized              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_FINALIZED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeNotice                 WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_NOTICE"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeTimedOut               WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TIMED_OUT"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeReasoning              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_REASONING"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeStateChanged           WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_STATE_CHANGED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeHeartbeat              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_HEARTBEAT"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeInterrupted            WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_INTERRUPTED"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeAssistantMessageDelta  WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA"
-	WebhookDeliveryDataEventTypeObjectiveEventTypeReasoningDelta         WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_REASONING_DELTA"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeUnspecified              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_UNSPECIFIED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeUserMessage              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_USER_MESSAGE"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolApprovalRequested    WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolApproved             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolDenied               WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_DENIED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolCalled               WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_CALLED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeError                    WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_ERROR"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeAssistantMessage         WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolResult               WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_RESULT"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolError                WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ERROR"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeContextWindowCompacted   WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeMemoryRead               WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_MEMORY_READ"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeCancelled                WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_CANCELLED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeSubAgentSpawned          WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeSubAgentUpdated          WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeFinalized                WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_FINALIZED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeNotice                   WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_NOTICE"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeTimedOut                 WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TIMED_OUT"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeReasoning                WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_REASONING"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeStateChanged             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_STATE_CHANGED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeHeartbeat                WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_HEARTBEAT"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeInterrupted              WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_INTERRUPTED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeAssistantMessageDelta    WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeReasoningDelta           WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_REASONING_DELTA"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolElicitationRequested WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolElicitationResponded WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolTaskStarted          WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeToolTaskFinished         WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
 )
 
 type WebhookDeliveryData struct {
@@ -7458,6 +7774,26 @@ type ObjectiveEventData_ReasoningDelta struct {
 	ReasoningDelta *ReasoningDelta `json:"reasoningDelta"`
 }
 
+type ObjectiveEventData_ToolElicitationRequested struct {
+	Type                     string                    `json:"type"`
+	ToolElicitationRequested *ToolElicitationRequested `json:"toolElicitationRequested"`
+}
+
+type ObjectiveEventData_ToolElicitationResponded struct {
+	Type                     string                    `json:"type"`
+	ToolElicitationResponded *ToolElicitationResponded `json:"toolElicitationResponded"`
+}
+
+type ObjectiveEventData_ToolTaskStarted struct {
+	Type            string           `json:"type"`
+	ToolTaskStarted *ToolTaskStarted `json:"toolTaskStarted"`
+}
+
+type ObjectiveEventData_ToolTaskFinished struct {
+	Type             string            `json:"type"`
+	ToolTaskFinished *ToolTaskFinished `json:"toolTaskFinished"`
+}
+
 type CallableTool_Tool struct {
 	Type string            `json:"type"`
 	Tool *ResourceMetadata `json:"tool"`
@@ -7817,30 +8153,34 @@ const (
 type AgentServiceListAgentWebhookDeliveriesEventType string
 
 const (
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeUnspecified            AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_UNSPECIFIED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeUserMessage            AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_USER_MESSAGE"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolApprovalRequested  AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolApproved           AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolDenied             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_DENIED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolCalled             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_CALLED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeError                  AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_ERROR"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeAssistantMessage       AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolResult             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_RESULT"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolError              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ERROR"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeContextWindowCompacted AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeMemoryRead             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_MEMORY_READ"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeCancelled              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_CANCELLED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSubAgentSpawned        AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSubAgentUpdated        AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeFinalized              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_FINALIZED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeNotice                 AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_NOTICE"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeTimedOut               AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TIMED_OUT"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeReasoning              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_REASONING"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeStateChanged           AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_STATE_CHANGED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeHeartbeat              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_HEARTBEAT"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeInterrupted            AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_INTERRUPTED"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeAssistantMessageDelta  AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA"
-	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeReasoningDelta         AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_REASONING_DELTA"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeUnspecified              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_UNSPECIFIED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeUserMessage              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_USER_MESSAGE"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolApprovalRequested    AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolApproved             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolDenied               AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_DENIED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolCalled               AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_CALLED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeError                    AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_ERROR"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeAssistantMessage         AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolResult               AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_RESULT"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolError                AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ERROR"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeContextWindowCompacted   AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeMemoryRead               AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_MEMORY_READ"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeCancelled                AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_CANCELLED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSubAgentSpawned          AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSubAgentUpdated          AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeFinalized                AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_FINALIZED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeNotice                   AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_NOTICE"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeTimedOut                 AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TIMED_OUT"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeReasoning                AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_REASONING"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeStateChanged             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_STATE_CHANGED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeHeartbeat                AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_HEARTBEAT"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeInterrupted              AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_INTERRUPTED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeAssistantMessageDelta    AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeReasoningDelta           AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_REASONING_DELTA"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolElicitationRequested AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolElicitationResponded AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskStarted          AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskFinished         AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
 )
 
 type MemoryServiceListMemoryLayersType string
@@ -7873,6 +8213,27 @@ const (
 	ObjectiveServiceListObjectivesStateObjectiveStateInterrupting ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_INTERRUPTING"
 )
 
+type ObjectiveServiceListObjectiveElicitationsState string
+
+const (
+	ObjectiveServiceListObjectiveElicitationsStateObjectiveElicitationStateUnspecified ObjectiveServiceListObjectiveElicitationsState = "OBJECTIVE_ELICITATION_STATE_UNSPECIFIED"
+	ObjectiveServiceListObjectiveElicitationsStateObjectiveElicitationStateCreated     ObjectiveServiceListObjectiveElicitationsState = "OBJECTIVE_ELICITATION_STATE_CREATED"
+	ObjectiveServiceListObjectiveElicitationsStateObjectiveElicitationStatePending     ObjectiveServiceListObjectiveElicitationsState = "OBJECTIVE_ELICITATION_STATE_PENDING"
+	ObjectiveServiceListObjectiveElicitationsStateObjectiveElicitationStateResponded   ObjectiveServiceListObjectiveElicitationsState = "OBJECTIVE_ELICITATION_STATE_RESPONDED"
+	ObjectiveServiceListObjectiveElicitationsStateObjectiveElicitationStateExpired     ObjectiveServiceListObjectiveElicitationsState = "OBJECTIVE_ELICITATION_STATE_EXPIRED"
+	ObjectiveServiceListObjectiveElicitationsStateObjectiveElicitationStateCancelled   ObjectiveServiceListObjectiveElicitationsState = "OBJECTIVE_ELICITATION_STATE_CANCELLED"
+)
+
+// The responder's choice.
+type RespondToObjectiveElicitationRequestAction2 string
+
+const (
+	RespondToObjectiveElicitationRequestAction2ElicitationActionUnspecified RespondToObjectiveElicitationRequestAction2 = "ELICITATION_ACTION_UNSPECIFIED"
+	RespondToObjectiveElicitationRequestAction2ElicitationActionAccept      RespondToObjectiveElicitationRequestAction2 = "ELICITATION_ACTION_ACCEPT"
+	RespondToObjectiveElicitationRequestAction2ElicitationActionDecline     RespondToObjectiveElicitationRequestAction2 = "ELICITATION_ACTION_DECLINE"
+	RespondToObjectiveElicitationRequestAction2ElicitationActionCancel      RespondToObjectiveElicitationRequestAction2 = "ELICITATION_ACTION_CANCEL"
+)
+
 type ObjectiveServiceListObjectiveQueuedActionsState string
 
 const (
@@ -7903,6 +8264,8 @@ const (
 	ObjectiveServiceListObjectiveToolCallsExecutionStatusToolCallExecutionStatusErrored           ObjectiveServiceListObjectiveToolCallsExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_ERRORED"
 	ObjectiveServiceListObjectiveToolCallsExecutionStatusToolCallExecutionStatusWaitingForContent ObjectiveServiceListObjectiveToolCallsExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT"
 	ObjectiveServiceListObjectiveToolCallsExecutionStatusToolCallExecutionStatusInterrupted       ObjectiveServiceListObjectiveToolCallsExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"
+	ObjectiveServiceListObjectiveToolCallsExecutionStatusToolCallExecutionStatusWaitingForInput   ObjectiveServiceListObjectiveToolCallsExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT"
+	ObjectiveServiceListObjectiveToolCallsExecutionStatusToolCallExecutionStatusWaitingForTask    ObjectiveServiceListObjectiveToolCallsExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"
 )
 
 type ToolServiceListToolSetsState string

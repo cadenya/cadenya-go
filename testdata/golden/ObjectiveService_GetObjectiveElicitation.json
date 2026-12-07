@@ -1,0 +1,17 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/objectives/sample/elicitations/sample",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"data\":{\"message\":\"sample\",\"mode\":\"ELICITATION_MODE_FORM\",\"requestKey\":\"sample\",\"toolCallId\":\"sample\",\"turnSequence\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"state\":\"OBJECTIVE_ELICITATION_STATE_CREATED\"}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}
