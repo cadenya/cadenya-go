@@ -526,6 +526,21 @@ Get objective context usage
 ```go
 client.Objectives().RetrieveDiagnostics(ctx context.Context, objectiveID string, params *ObjectiveRetrieveDiagnosticsParams, opts ...RequestOption) (*GetObjectiveDiagnosticsResponse, error)
 ```
+List objective elicitations
+
+```go
+client.Objectives().ListElicitations(ctx context.Context, objectiveID string, params *ObjectiveListElicitationsParams, opts ...RequestOption) (*Page[ObjectiveElicitation], error)
+```
+Get an objective elicitation by ID
+
+```go
+client.Objectives().RetrieveElicitation(ctx context.Context, objectiveID string, params *ObjectiveRetrieveElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error)
+```
+Respond to an elicitation
+
+```go
+client.Objectives().RespondToElicitation(ctx context.Context, objectiveID string, params *ObjectiveRespondToElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error)
+```
 List objective events
 
 ```go

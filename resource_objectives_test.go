@@ -200,6 +200,93 @@ func (s *ObjectivesSuite) TestRetrieveDiagnostics() {
 	})
 }
 
+func (s *ObjectivesSuite) TestListElicitations() {
+	g := loadGolden(s.T(), "ObjectiveService_ListObjectiveElicitations")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	page, err := client.Objectives().ListElicitations(ctx, "sample", (&cadenya.ObjectiveListElicitationsBuilder{}).
+		WorkspaceID("sample").
+		Limit(1).
+		Cursor("sample").
+		ToolCallID("sample").
+		State(cadenya.ObjectiveServiceListObjectiveElicitationsState("OBJECTIVE_ELICITATION_STATE_CREATED")).
+		ToParams())
+	s.Require().NoError(err)
+	items, err := page.All(ctx)
+	s.Require().NoError(err)
+	s.Require().Len(items, 2)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/objectives/sample/elicitations", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Objectives().ListElicitations(ctx, "sample", (&cadenya.ObjectiveListElicitationsBuilder{}).
+			Limit(1).
+			Cursor("sample").
+			ToolCallID("sample").
+			State(cadenya.ObjectiveServiceListObjectiveElicitationsState("OBJECTIVE_ELICITATION_STATE_CREATED")).
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ObjectivesSuite) TestRetrieveElicitation() {
+	g := loadGolden(s.T(), "ObjectiveService_GetObjectiveElicitation")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Objectives().RetrieveElicitation(ctx, "sample", (&cadenya.ObjectiveRetrieveElicitationBuilder{}).
+		WorkspaceID("sample").
+		ElicitationID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/objectives/sample/elicitations/sample", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Objectives().RetrieveElicitation(ctx, "sample", (&cadenya.ObjectiveRetrieveElicitationBuilder{}).
+			ElicitationID("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ObjectivesSuite) TestRespondToElicitation() {
+	g := loadGolden(s.T(), "ObjectiveService_RespondToObjectiveElicitation")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Objectives().RespondToElicitation(ctx, "sample", (&cadenya.ObjectiveRespondToElicitationBuilder{}).
+		WorkspaceID("sample").
+		ElicitationID("sample").
+		Action(cadenya.RespondToObjectiveElicitationRequestAction2("ELICITATION_ACTION_ACCEPT")).
+		Content(map[string]any{}).
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/objectives/sample/elicitations/sample:respond", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Objectives().RespondToElicitation(ctx, "sample", (&cadenya.ObjectiveRespondToElicitationBuilder{}).
+			ElicitationID("sample").
+			Action(cadenya.RespondToObjectiveElicitationRequestAction2("ELICITATION_ACTION_ACCEPT")).
+			Content(map[string]any{}).
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
 func (s *ObjectivesSuite) TestListEvents() {
 	g := loadGolden(s.T(), "ObjectiveService_ListObjectiveEvents")
 	server, served := goldenServer(s.T(), g)
