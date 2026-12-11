@@ -565,26 +565,34 @@ func (u *AddAgentVariationAssignmentRequest) UnmarshalJSON(data []byte) error {
 	return fmt.Errorf("AddAgentVariationAssignmentRequest: unknown type %q", probe.Tag)
 }
 
-// Attach a memory layer to a variation. Use UpdateAgentVariationMemoryLayer or
+// How the skill runs on this variation. Unset means inline.
+type AddAgentVariationSkillRequestExecution string
+
+const (
+	AddAgentVariationSkillRequestExecutionSkillExecutionUnspecified AddAgentVariationSkillRequestExecution = "SKILL_EXECUTION_UNSPECIFIED"
+	AddAgentVariationSkillRequestExecutionSkillExecutionInline      AddAgentVariationSkillRequestExecution = "SKILL_EXECUTION_INLINE"
+	AddAgentVariationSkillRequestExecutionSkillExecutionSubAgent    AddAgentVariationSkillRequestExecution = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+// Assign a skill of the variation's agent to the variation. Use
 //
-//	replace the spec list to reposition an existing layer. Rejected when:
-//	  - the layer is already assigned, regardless of position (AlreadyExists)
-//	  - the layer is system-managed (FailedPrecondition)
-//	  - the variation is already at the 10-assignment cap (FailedPrecondition)
-//	  - the position is already in use on this variation (InvalidArgument)
-type AddAgentVariationMemoryLayerRequest struct {
+//	UpdateAgentVariationSkill to change how an assigned skill runs. Rejected
+//	when:
+//	  - the skill belongs to another agent (InvalidArgument)
+//	  - the skill is already assigned, or the variation already assigns a skill
+//	    with the same key (AlreadyExists)
+//	  - the variation is already at the 32-skill cap (FailedPrecondition)
+type AddAgentVariationSkillRequest struct {
 	// Workspace ID.
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	// Agent ID. Accepts the canonical `agent_…` form or the `external_id:<value>` form.
 	AgentID *string `json:"agentId,omitempty"`
 	// Variation ID. Accepts the canonical `agentvar_…` form or the `external_id:<value>` form.
 	VariationID *string `json:"variationId,omitempty"`
-	// Layer to attach. Accepts the canonical `memlyr_…` form or the `external_id:<value>` form.
-	MemoryLayerID string `json:"memoryLayerId"`
-	// Position in the baseline cascade (lower = more specific). If
-	//  omitted, the server appends at the most general end (max existing
-	//  position + 1).
-	Position *int32 `json:"position,omitempty"`
+	// Skill to assign. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form.
+	SkillID string `json:"skillId"`
+	// How the skill runs on this variation. Unset means inline.
+	Execution *AddAgentVariationSkillRequestExecution `json:"execution,omitempty"`
 }
 
 // AddWorkspaceMemberRequest grants a profile access to a workspace. Provide
@@ -798,6 +806,65 @@ type AgentScheduleSpec_Schedule struct {
 	Timezone *string `json:"timezone,omitempty"`
 }
 
+// AgentSkill is a block of Markdown instructions owned by an agent. The model
+//
+//	sees a skill's key and description, and loads the body when it uses the
+//	skill. This is the summary view: it carries no body. Create, Get and Update
+//	return AgentSkillDetail, which does.
+type AgentSkill struct {
+	// metadata.name is the skill's display name, for example
+	//  "Refunds (canary)". It is never shown to the model.
+	Metadata *ResourceMetadata `json:"metadata"`
+	Spec     *AgentSkillSpec   `json:"spec"`
+	Info     *AgentSkillInfo   `json:"info"`
+}
+
+// AgentSkillDetail is an AgentSkill with its body.
+type AgentSkillDetail struct {
+	Metadata *ResourceMetadata `json:"metadata"`
+	Spec     *AgentSkillSpec   `json:"spec"`
+	Info     *AgentSkillInfo   `json:"info"`
+	// The skill's body, as Markdown.
+	Content string `json:"content"`
+}
+
+// AgentSkillInfo is read-only data about a skill.
+type AgentSkillInfo struct {
+	// Size of the body in bytes.
+	SizeBytes string `json:"sizeBytes"`
+	// Digest of the body, as "sha256:" followed by 64 hexadecimal characters.
+	//  It changes whenever the body changes.
+	ContentDigest string `json:"contentDigest"`
+	// The agent that owns the skill.
+	Agent     *BareMetadata `json:"agent,omitempty"`
+	CreatedBy *Profile      `json:"createdBy,omitempty"`
+	// Number of the agent's variations that assign this skill. A skill cannot
+	//  be deleted while this is above zero.
+	VariationCount int32 `json:"variationCount"`
+}
+
+// AgentSkillSource names the agent skill an objective skill was copied from.
+type AgentSkillSource struct {
+	// The agent skill. It may have been changed or deleted since.
+	AgentSkill *BareMetadata `json:"agentSkill"`
+}
+
+// AgentSkillSpec is the part of a skill the model is shown before it loads
+//
+//	the body.
+type AgentSkillSpec struct {
+	// What the model sees and passes to use the skill. 1 to 64 characters of
+	//  lowercase letters, digits and single hyphens, with no hyphen at either
+	//  end. Two skills of one agent may share a key, so that a variation can try
+	//  a replacement for a skill under the same key.
+	Key string `json:"key"`
+	// When to use the skill. Shown to the model next to the key.
+	Description string `json:"description"`
+	// Optional fields of the Agent Skills format. They are stored and returned
+	//  unchanged and do not affect how the skill runs.
+	Frontmatter *SkillFrontmatter `json:"frontmatter,omitempty"`
+}
+
 // Controls how variations are automatically selected when creating objectives
 //
 //	Defaults to WEIGHTED when unspecified
@@ -842,12 +909,13 @@ type AgentSpec struct {
 	// Always load the asserted subject's memories. Requires
 	//  enable_episodic_memory. When an objective asserts a subject:
 	//
-	//  * Every memory layer scoped to that subject loads into the cascade,
-	//    followed by the tenant's layers that have no subject (tenant-wide
-	//    defaults). They rank below the objective's own memory_cascade
-	//    references and above the variation's layers.
+	//  * Every memory layer this agent has for that subject loads into the
+	//    cascade whatever its episodic key, followed by the agent's layers for
+	//    the tenant that have no subject. Without this setting an objective
+	//    reads only the layers with its own key or with no key. They rank below
+	//    the objective's own memory_cascade references.
 	//  * The episodic_memory key becomes optional. Without one, the agent stores
-	//    memories in a system-managed episodic layer for (agent, tenant, subject),
+	//    memories in its layer for (agent, tenant, subject),
 	//    so it remembers the person across objectives with no key from the
 	//    caller. With one, the keyed layer receives writes and the subject's
 	//    other layers, including that keyless one, still load beneath it.
@@ -880,8 +948,6 @@ type AgentVariationInfo struct {
 	Score float32 `json:"score"`
 	// Total number of objective feedbacks received for this variation
 	FeedbackCount int32 `json:"feedbackCount"`
-	// Count of memory layer assignments.
-	MemoryLayerCount int32 `json:"memoryLayerCount"`
 	// Number of distinct callable tools available through this variation's
 	//  assignments after normalization. Expands tool sets and deduplicates tools
 	//  also assigned directly. Each sub-agent or pool contributes one callable
@@ -889,9 +955,9 @@ type AgentVariationInfo struct {
 	//  full normalized set, regardless of which tools progressive discovery has loaded.
 	EffectiveToolCount int32 `json:"effectiveToolCount"`
 	// Current display metadata for targets explicitly referenced by
-	//  spec.assignments and spec.memory_layer_assignments, keyed by canonical
-	//  resource ID. Includes tools, tool sets, sub-agents, agent pools,
-	//  and memory layers in one map; each value's id equals its key. Does not expand
+	//  spec.assignments and spec.skill_assignments, keyed by canonical resource
+	//  ID. Includes tools, tool sets, sub-agents, agent pools and skills in one
+	//  map; each value's id equals its key. Does not expand
 	//  tools within assigned tool sets, assignments within sub-agents, or pool members.
 	//  Populated whenever info is returned; empty when there are no assignments.
 	//  Missing or inaccessible targets are omitted, and names may be absent.
@@ -900,6 +966,8 @@ type AgentVariationInfo struct {
 	AssignmentMetadata map[string]BareMetadata `json:"assignmentMetadata"`
 	// Number of agent pools assigned to this variation.
 	AgentPoolCount int32 `json:"agentPoolCount"`
+	// Number of skills assigned to this variation.
+	SkillCount int32 `json:"skillCount"`
 }
 
 // Which events of this agent's sub-agents appear on the event stream and
@@ -958,13 +1026,6 @@ type AgentVariationSpec struct {
 	//  On create, omitted or empty means no assignments. On update, selecting
 	//  spec.assignments in update_mask replaces the entire set; empty clears it.
 	Assignments []VariationAssignment `json:"assignments,omitempty"`
-	// Complete baseline memory cascade, returned in ascending position. At most
-	//  10 whole layers; system-managed layers cannot be assigned. Duplicate layer
-	//  IDs (after alias resolution) or positions are InvalidArgument. Validate the
-	//  final cascade, so swapping two positions in one update is supported.
-	//  On create, omitted or empty means no layers. On update, selecting
-	//  spec.memory_layer_assignments replaces the entire list; empty clears it.
-	MemoryLayerAssignments []VariationMemoryLayerAssignment `json:"memoryLayerAssignments,omitempty"`
 	// Which events of this agent's sub-agents appear on the event stream and
 	//  history of its own widget conversations. Unset means none.
 	//
@@ -975,6 +1036,14 @@ type AgentVariationSpec struct {
 	//  running. A session that can see a sub-agent's event can also act on it
 	//  (approve or deny the tool call, answer the request for input).
 	SubAgentEvents *AgentVariationSpecSubAgentEvents `json:"subAgentEvents,omitempty"`
+	// Skills of the agent that this variation activates. Order has no meaning.
+	//  At most 32, each skill once, and no two with the same key: the key is
+	//  what the model uses to pick a skill. A skill of another agent is
+	//  InvalidArgument.
+	//  On create, omitted or empty means no skills. On update, selecting
+	//  spec.skill_assignments in update_mask replaces the entire list; empty
+	//  clears it.
+	SkillAssignments []VariationSkillAssignment `json:"skillAssignments,omitempty"`
 }
 
 // CompactionConfig defines how context window compaction behaves for objectives using this variation.
@@ -995,11 +1064,11 @@ type AgentVariationSpec_Constraints struct {
 	MaxToolCalls *int32 `json:"maxToolCalls,omitempty"`
 	// The maximum number of sub-objectives that can be created. 0 means no limit.
 	MaxSubObjectives *int32 `json:"maxSubObjectives,omitempty"`
-	// How long an objective may sit with no activity (no user messages, no
-	//  LLM calls) before it is finalized as timed out. Between 1 minute and
-	//  24 hours, expressed as a duration string in seconds (e.g. "7200s").
-	//  When not set, objectives are still swept at the system-wide 24 hour
-	//  maximum — every objective eventually reaches a terminal state.
+	// No longer enforced. Objectives are not timed out for inactivity: an
+	//  idle objective stays in its state until it is continued or cancelled.
+	//  The field is still accepted and stored so existing clients keep
+	//  working, but it has no effect. Between 1 minute and 24 hours when set,
+	//  expressed as a duration string in seconds (e.g. "7200s").
 	//
 	//  SDKs represent this as a duration string, like AgentScheduleSpec.every,
 	//  rather than an integer.
@@ -1522,9 +1591,9 @@ type ContextLengths struct {
 	// Character length of the objective's base system prompt (rendered variation
 	//  template). Not tokens -- see the message comment.
 	SystemPrompt int32 `json:"systemPrompt"`
-	// Character length of the skills memory appendix attached to the system prompt.
-	SkillsMemory int32 `json:"skillsMemory"`
 	// Character length of the episodic memory appendix attached to the system prompt.
+	//  Field numbers here are stored with every iteration, so they keep their
+	//  values: 2 was the length of the memory skills listing and stays unused.
 	EpisodicMemory int32 `json:"episodicMemory"`
 	// Character length of the discoverable/available-tools appendix attached to the
 	//  system prompt.
@@ -1538,6 +1607,10 @@ type ContextLengths struct {
 	AssistantMessages int32 `json:"assistantMessages"`
 	// Character length of the tool results present in the chat history.
 	ToolResults int32 `json:"toolResults"`
+	// Character length of the skill catalog attached to the system prompt: the
+	//  keys and descriptions of the objective's skills. Skill bodies the model
+	//  loaded count as tool results.
+	SkillCatalog *int32 `json:"skillCatalog,omitempty"`
 }
 
 type ContextWindowCompacted struct {
@@ -1674,7 +1747,7 @@ type CreateAgentRequest struct {
 	Metadata    *CreateResourceMetadata `json:"metadata"`
 	Spec        *AgentSpec              `json:"spec"`
 	// Optional default variation to add to the agent on create. Its spec accepts
-	//  assignments and memory_layer_assignments using the same atomic validation
+	//  assignments and skill_assignments using the same atomic validation
 	//  as CreateAgentVariation. Failure rejects the entire agent creation.
 	DefaultVariation *CreateAgentVariationRequest `json:"defaultVariation,omitempty"`
 }
@@ -1689,6 +1762,18 @@ type CreateAgentScheduleRequest struct {
 	Spec     *AgentScheduleSpec      `json:"spec"`
 }
 
+// Create agent skill request.
+type CreateAgentSkillRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// Agent ID. Accepts the canonical `agent_…` form or the `external_id:<value>` form.
+	AgentID  *string                 `json:"agentId,omitempty"`
+	Metadata *CreateResourceMetadata `json:"metadata"`
+	Spec     *AgentSkillSpec         `json:"spec"`
+	// The skill's body, as Markdown. 1 byte to 100 KiB.
+	Content string `json:"content"`
+}
+
 // Create agent variation request
 type CreateAgentVariationRequest struct {
 	// Workspace ID.
@@ -1698,6 +1783,23 @@ type CreateAgentVariationRequest struct {
 	Metadata *CreateResourceMetadata `json:"metadata"`
 	Spec     *AgentVariationSpec     `json:"spec"`
 }
+
+// Whether the sub-agents this objective starts receive its
+//
+//	pinned_parameters and system_prompt_data. Unset means none do.
+//
+//	A sub-agent that receives them gets a copy of pinned_parameters, and
+//	system_prompt_data merged over the data the model chose for it: where
+//	both set the same top-level key, this objective's value is used. The
+//	merged data must still satisfy the sub-agent's system_prompt_data_schema.
+//	first_user_message_data is never passed on.
+type CreateAndStreamObjectiveRequestSubAgentInheritance string
+
+const (
+	CreateAndStreamObjectiveRequestSubAgentInheritanceSubAgentInheritanceNone   CreateAndStreamObjectiveRequestSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	CreateAndStreamObjectiveRequestSubAgentInheritanceSubAgentInheritanceDirect CreateAndStreamObjectiveRequestSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	CreateAndStreamObjectiveRequestSubAgentInheritanceSubAgentInheritanceAll    CreateAndStreamObjectiveRequestSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
 
 // The request body for creating an objective and streaming its events.
 //
@@ -1775,6 +1877,15 @@ type CreateAndStreamObjectiveRequest struct {
 	//  means the variation's template is used. The agent's system_prompt_data_schema
 	//  still applies. Requires the same scope as creating objectives.
 	SystemPrompt *string `json:"systemPrompt,omitempty"`
+	// Whether the sub-agents this objective starts receive its
+	//  pinned_parameters and system_prompt_data. Unset means none do.
+	//
+	//  A sub-agent that receives them gets a copy of pinned_parameters, and
+	//  system_prompt_data merged over the data the model chose for it: where
+	//  both set the same top-level key, this objective's value is used. The
+	//  merged data must still satisfy the sub-agent's system_prompt_data_schema.
+	//  first_user_message_data is never passed on.
+	SubAgentInheritance *CreateAndStreamObjectiveRequestSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 	// Also stream transient assistantMessageDelta and reasoningDelta events:
 	//  text fragments as the model generates them, ahead of the durable
 	//  assistantMessage and reasoning events. Off by default. Applies only to
@@ -1881,10 +1992,10 @@ type CreateMemoryLayerRequest struct {
 	WorkspaceID *string                 `json:"workspaceId,omitempty"`
 	Metadata    *CreateResourceMetadata `json:"metadata"`
 	Spec        *MemoryLayerSpec        `json:"spec"`
-	// Optional tenant assertion: the customer's org or company identifier for
-	//  the end users this layer serves. Upserts the tenant record, the same way
-	//  as on CreateObjectiveRequest, so a layer can be prepared for a tenant
-	//  before any of its objectives exist.
+	// Optional tenant assertion: narrows the layer to the customer's org or
+	//  company. Upserts the tenant record, the same way as on
+	//  CreateObjectiveRequest, so a layer can be prepared for a tenant before any
+	//  of its objectives exist.
 	Tenant *TenantAssertion `json:"tenant,omitempty"`
 	// Optional subject assertion: the person within the tenant this layer
 	//  serves. Requires `tenant`.
@@ -1915,6 +2026,23 @@ type CreateObjectiveFeedbackRequest struct {
 	Data        *ObjectiveFeedbackData   `json:"data"`
 }
 
+// Whether the sub-agents this objective starts receive its
+//
+//	pinned_parameters and system_prompt_data. Unset means none do.
+//
+//	A sub-agent that receives them gets a copy of pinned_parameters, and
+//	system_prompt_data merged over the data the model chose for it: where
+//	both set the same top-level key, this objective's value is used. The
+//	merged data must still satisfy the sub-agent's system_prompt_data_schema.
+//	first_user_message_data is never passed on.
+type CreateObjectiveRequestSubAgentInheritance string
+
+const (
+	CreateObjectiveRequestSubAgentInheritanceSubAgentInheritanceNone   CreateObjectiveRequestSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	CreateObjectiveRequestSubAgentInheritanceSubAgentInheritanceDirect CreateObjectiveRequestSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	CreateObjectiveRequestSubAgentInheritanceSubAgentInheritanceAll    CreateObjectiveRequestSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
+
 type CreateObjectiveRequest struct {
 	WorkspaceID string `json:"workspaceId"`
 	AgentID     string `json:"agentId"`
@@ -1940,13 +2068,8 @@ type CreateObjectiveRequest struct {
 	//  and are consulted first. Entries pinned via memory_entry_id behave
 	//  as single-entry layers at their position.
 	//
-	//  System-managed layers (e.g., episodic) cannot be referenced here;
-	//  they attach themselves automatically based on the episodic key.
-	//
-	//  Size cap: the TOTAL effective cascade (this field + the variation's
-	//  memory layer assignments) must not exceed 10 entries. A request
-	//  that would produce a larger cascade is rejected with
-	//  InvalidArgument.
+	//  Layers whose scope matches the objective attach themselves and need
+	//  no reference here.
 	MemoryCascade []MemoryReference `json:"memoryCascade,omitempty"`
 	// Arbitrary data rendered into the selected variation's first_user_message_template
 	//  (liquid) to produce the first user message. Separate from `system_prompt_data`,
@@ -1983,11 +2106,36 @@ type CreateObjectiveRequest struct {
 	//  means the variation's template is used. The agent's system_prompt_data_schema
 	//  still applies. Requires the same scope as creating objectives.
 	SystemPrompt *string `json:"systemPrompt,omitempty"`
+	// Whether the sub-agents this objective starts receive its
+	//  pinned_parameters and system_prompt_data. Unset means none do.
+	//
+	//  A sub-agent that receives them gets a copy of pinned_parameters, and
+	//  system_prompt_data merged over the data the model chose for it: where
+	//  both set the same top-level key, this objective's value is used. The
+	//  merged data must still satisfy the sub-agent's system_prompt_data_schema.
+	//  first_user_message_data is never passed on.
+	SubAgentInheritance *CreateObjectiveRequestSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
+
+// Whether the sub-agents this objective starts receive a copy of this
+//
+//	secret. Unset means none do. A sub-agent's copy resolves in its tool
+//	calls the same way the secret does here.
+type CreateObjectiveRequestSecretSubAgentInheritance string
+
+const (
+	CreateObjectiveRequestSecretSubAgentInheritanceSubAgentInheritanceNone   CreateObjectiveRequestSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	CreateObjectiveRequestSecretSubAgentInheritanceSubAgentInheritanceDirect CreateObjectiveRequestSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	CreateObjectiveRequestSecretSubAgentInheritanceSubAgentInheritanceAll    CreateObjectiveRequestSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
 
 type CreateObjectiveRequest_Secret struct {
 	Name  *string `json:"name,omitempty"`
 	Value *string `json:"value,omitempty"`
+	// Whether the sub-agents this objective starts receive a copy of this
+	//  secret. Unset means none do. A sub-agent's copy resolves in its tool
+	//  calls the same way the secret does here.
+	SubAgentInheritance *CreateObjectiveRequestSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
 
 // CreateOperationMetadata contains the user-provided fields for creating
@@ -2100,6 +2248,18 @@ type CreateWidgetSessionRequest struct {
 	Secrets []CreateWidgetSessionRequest_Secret `json:"secrets,omitempty"`
 }
 
+// Whether the sub-agents a conversation starts receive a copy of this
+//
+//	secret. Unset means none do. A value rotated by updating the session
+//	reaches the copies on the conversation's next turn.
+type CreateWidgetSessionRequestSecretSubAgentInheritance string
+
+const (
+	CreateWidgetSessionRequestSecretSubAgentInheritanceSubAgentInheritanceNone   CreateWidgetSessionRequestSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	CreateWidgetSessionRequestSecretSubAgentInheritanceSubAgentInheritanceDirect CreateWidgetSessionRequestSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	CreateWidgetSessionRequestSecretSubAgentInheritanceSubAgentInheritanceAll    CreateWidgetSessionRequestSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
+
 // Secret is a named credential attached to the session — typically a token
 //
 //	the customer's backend minted for the visitor, so the agent acts against
@@ -2110,6 +2270,10 @@ type CreateWidgetSessionRequest struct {
 type CreateWidgetSessionRequest_Secret struct {
 	Name  *string `json:"name,omitempty"`
 	Value *string `json:"value,omitempty"`
+	// Whether the sub-agents a conversation starts receive a copy of this
+	//  secret. Unset means none do. A value rotated by updating the session
+	//  reaches the copies on the conversation's next turn.
+	SubAgentInheritance *CreateWidgetSessionRequestSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
 
 type CreateWorkspaceRequest struct {
@@ -2260,6 +2424,13 @@ type ListAgentSchedulesResponse struct {
 	Pagination *PageModel      `json:"pagination,omitempty"`
 }
 
+// List agent skills response.
+type ListAgentSkillsResponse struct {
+	// Skills without their bodies.
+	Items      []AgentSkill `json:"items"`
+	Pagination *PageModel   `json:"pagination,omitempty"`
+}
+
 // List agent variations response
 type ListAgentVariationsResponse struct {
 	Items      []AgentVariation `json:"items"`
@@ -2321,6 +2492,11 @@ type ListObjectiveQueuedActionsResponse struct {
 	Pagination *PageModel              `json:"pagination,omitempty"`
 }
 
+type ListObjectiveSkillsResponse struct {
+	Items      []ObjectiveSkill `json:"items"`
+	Pagination *PageModel       `json:"pagination,omitempty"`
+}
+
 type ListObjectiveToolCallsResponse struct {
 	Items      []ObjectiveToolCall `json:"items"`
 	Pagination *PageModel          `json:"pagination,omitempty"`
@@ -2369,6 +2545,12 @@ type ListToolSetRulesResponse struct {
 type ListToolSetSecretsResponse struct {
 	Items      []ToolSetSecret `json:"items"`
 	Pagination *PageModel      `json:"pagination,omitempty"`
+}
+
+// List tool set skills response.
+type ListToolSetSkillsResponse struct {
+	Items      []ToolSetSkill `json:"items"`
+	Pagination *PageModel     `json:"pagination,omitempty"`
 }
 
 type ListToolSetUsageResponse struct {
@@ -2534,9 +2716,7 @@ type MemoryEntryDetail struct {
 	Info     *MemoryEntryInfo  `json:"info"`
 	// The resolved body of the entry. For entries created or updated via an
 	//  upload_id, this is the ingested content, not the original upload handle.
-	//  May be empty; an entry with only a key and description is valid
-	//  (e.g., a stub skill being drafted, or an entry where the frontmatter
-	//  alone is the payload).
+	//  May be empty; an entry with only a key and description is valid.
 	Content string `json:"content"`
 }
 
@@ -2554,7 +2734,7 @@ type MemoryEntrySpec struct {
 	// The lookup key for this entry within its layer. Must conform to the S3
 	//  object key safe-characters spec: ASCII alphanumerics and the special
 	//  characters !, -, _, ., *, ', (, ), and /. Forward slashes may be used to
-	//  suggest hierarchy (e.g., "skills/postmortem/write"), but lookups are flat
+	//  suggest hierarchy (e.g., "customers/acme/preferences"), but lookups are flat
 	//  — the key is a single opaque string, not a path.
 	//
 	//  Additional rules enforced by the service:
@@ -2564,13 +2744,12 @@ type MemoryEntrySpec struct {
 	//    - Case-sensitive
 	//    - Unique within the parent layer
 	//
-	//  For skills entries, this key is what the model passes to get_memory to
-	//  load the entry's content.
+	//  The key is what the model passes to get_memory to load the entry's
+	//  content.
 	Key string `json:"key"`
-	// One-line "when to use this" hint shown in the frontmatter manifest for
-	//  skills entries. The model uses this to decide whether to load the body,
-	//  so it should be written for the model as the audience. Ignored for layer
-	//  types that do not advertise frontmatter.
+	// One-line summary of the entry, listed next to its key in the memory the
+	//  model is shown. The model uses it to decide whether to load the body, so
+	//  it should be written for the model as the audience.
 	Description string `json:"description"`
 }
 
@@ -2588,9 +2767,8 @@ type MemoryEntryUpdateSpec struct {
 
 // MemoryLayer is a named container of memory entries that can be composed into
 //
-//	an objective's memory cascade. Layers are workspace-scoped resources. The layer
-//	type controls how its entries participate in the agent loop — see
-//	MemoryLayerType for details.
+//	an objective's memory cascade. A layer belongs to an agent and can be narrowed
+//	to a tenant, a subject and an episodic key.
 //
 //	See "Memory cascade composition" above for how layers compose at lookup time.
 type MemoryLayer struct {
@@ -2616,42 +2794,30 @@ type MemoryLayerInfo struct {
 	Subject *SubjectReference `json:"subject,omitempty"`
 }
 
-type MemoryLayerSpecType string
-
-const (
-	MemoryLayerSpecTypeMemoryLayerTypeUnspecified MemoryLayerSpecType = "MEMORY_LAYER_TYPE_UNSPECIFIED"
-	MemoryLayerSpecTypeMemoryLayerTypeEpisodic    MemoryLayerSpecType = "MEMORY_LAYER_TYPE_EPISODIC"
-	MemoryLayerSpecTypeMemoryLayerTypeSkills      MemoryLayerSpecType = "MEMORY_LAYER_TYPE_SKILLS"
-)
-
 type MemoryLayerSpec struct {
-	Type MemoryLayerSpecType `json:"type"`
-	// Human-readable description of the layer's purpose. Encouraged for
-	//  user-created layers; system-managed layers may have a generated description.
+	// Human-readable description of the layer's purpose. Layers the runtime
+	//  creates have a generated description.
 	Description *string `json:"description,omitempty"`
-	// Server-set. True for layers managed by the system (e.g., episodic layers
-	//  created automatically when an objective uses an episodic_key). System-managed
-	//  layers cannot be assigned to objective cascades via the API and cannot be
-	//  mutated by clients — their lifecycle is controlled entirely by the runtime.
-	SystemManaged bool `json:"systemManaged"`
-	// For layers with a finite lifetime (e.g., episodic), the time at which the
-	//  layer becomes eligible for cleanup. Set by the system; unset for
-	//  persistent layers.
+	// For layers with a finite lifetime, the time at which the layer becomes
+	//  eligible for cleanup. Set by the system from the agent's
+	//  episodic_memory_ttl; unset for persistent layers.
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
-	// Server-set on episodic layers: the agent this layer belongs to. Unset for
-	//  non-episodic layers.
+	// The agent this memory belongs to. Required on create, where it accepts
+	//  the canonical agent_… ID or external_id:<value>; reads return the
+	//  canonical ID. Cannot be changed. Empty only on layers created before
+	//  layers belonged to agents; no objective reads those by scope.
 	AgentID string `json:"agentId"`
-	// Server-set on episodic layers: the caller-supplied episodic key the layer
-	//  was created for. Unset for non-episodic layers.
+	// Separates several layers of the same agent, tenant and subject. An
+	//  objective created with this episodic_memory key reads and writes the
+	//  layer; a layer with no key is read by every objective in its scope.
+	//  Optional on create; cannot be changed.
 	EpisodicKey string `json:"episodicKey"`
-	// The tenant this layer belongs to: asserted on the objectives that use an
-	//  episodic layer, or on CreateMemoryLayerRequest for a layer created ahead of
-	//  time. Unset when none was asserted. Episodic layers are scoped by agent,
-	//  tenant, subject and episodic key, so the same key under different tenants
-	//  never shares memory.
+	// The tenant this layer is narrowed to: asserted on CreateMemoryLayerRequest,
+	//  or on the objective the runtime created the layer for. Unset when none was
+	//  asserted. The same key under different tenants never shares memory.
 	TenantID *string `json:"tenantId,omitempty"`
-	// The subject (person within the tenant) this layer belongs to, asserted the
-	//  same way as tenant_id. Unset when none was asserted.
+	// The subject (person within the tenant) this layer is narrowed to, asserted
+	//  the same way as tenant_id. Unset when none was asserted.
 	SubjectID *string `json:"subjectId,omitempty"`
 }
 
@@ -3004,6 +3170,17 @@ const (
 	ObjectiveStateObjectiveStateInterrupting ObjectiveState = "OBJECTIVE_STATE_INTERRUPTING"
 )
 
+// How far this objective's pinned parameters and system prompt data travel
+//
+//	down its sub-agent tree. See CreateObjectiveRequest.sub_agent_inheritance.
+type ObjectiveSubAgentInheritance string
+
+const (
+	ObjectiveSubAgentInheritanceSubAgentInheritanceNone   ObjectiveSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	ObjectiveSubAgentInheritanceSubAgentInheritanceDirect ObjectiveSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	ObjectiveSubAgentInheritanceSubAgentInheritanceAll    ObjectiveSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
+
 // Objective is the data for an objective. It contains the snapshotted fields for the selected agent and variation. Secrets are returned
 //
 //	only with their names, and the output definition is copied from the agent's configuration.
@@ -3039,13 +3216,8 @@ type Objective struct {
 	//  and are consulted first. Entries pinned via memory_entry_id behave
 	//  as single-entry layers at their position.
 	//
-	//  System-managed layers (e.g., episodic) cannot be referenced here;
-	//  they attach themselves automatically based on the episodic key.
-	//
-	//  Size cap: the TOTAL effective cascade (this field + the variation's
-	//  memory layer assignments) must not exceed 10 entries. A request
-	//  that would produce a larger cascade is rejected with
-	//  InvalidArgument.
+	//  Layers whose scope matches the objective attach themselves and need
+	//  no reference here.
 	MemoryCascade []MemoryReference `json:"memoryCascade"`
 	// The output of the objective, populated when the objective completes. Will match the schema of output_json_schema or output_json_inferred.
 	//  This will only be set if the state of the objective is set to OBJECTIVE_STATE_FINALIZED
@@ -3060,6 +3232,12 @@ type Objective struct {
 	PinnedParameters map[string]string `json:"pinnedParameters"`
 	// Whether the caller replaced the selected variation's system prompt template.
 	SystemPromptOverridden bool `json:"systemPromptOverridden"`
+	// How far this objective's pinned parameters and system prompt data travel
+	//  down its sub-agent tree. See CreateObjectiveRequest.sub_agent_inheritance.
+	SubAgentInheritance *ObjectiveSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// Set on a sub-agent that a skill started: the parent objective's skill
+	//  whose body is this objective's system prompt.
+	SpawningSkillID *string `json:"spawningSkillId,omitempty"`
 }
 
 // ObjectiveCancelled is the terminal event written when an objective is
@@ -3286,6 +3464,7 @@ type ObjectiveEventData struct {
 	ToolElicitationResponded *ObjectiveEventData_ToolElicitationResponded `json:"-"`
 	ToolTaskStarted          *ObjectiveEventData_ToolTaskStarted          `json:"-"`
 	ToolTaskFinished         *ObjectiveEventData_ToolTaskFinished         `json:"-"`
+	SkillInvoked             *ObjectiveEventData_SkillInvoked             `json:"-"`
 }
 
 func (u ObjectiveEventData) MarshalJSON() ([]byte, error) {
@@ -3397,6 +3576,10 @@ func (u ObjectiveEventData) MarshalJSON() ([]byte, error) {
 	}
 	if u.ToolTaskFinished != nil {
 		chosen = u.ToolTaskFinished
+		count++
+	}
+	if u.SkillInvoked != nil {
+		chosen = u.SkillInvoked
 		count++
 	}
 	if count == 0 {
@@ -3570,6 +3753,12 @@ func NewObjectiveEventDataToolTaskFinished(v ObjectiveEventData_ToolTaskFinished
 	return ObjectiveEventData{ToolTaskFinished: &v}
 }
 
+// NewObjectiveEventDataSkillInvoked returns a ObjectiveEventData with the SkillInvoked variant selected.
+func NewObjectiveEventDataSkillInvoked(v ObjectiveEventData_SkillInvoked) ObjectiveEventData {
+	v.Type = "skillInvoked"
+	return ObjectiveEventData{SkillInvoked: &v}
+}
+
 func (u *ObjectiveEventData) UnmarshalJSON(data []byte) error {
 	*u = ObjectiveEventData{}
 	var probe struct {
@@ -3663,6 +3852,9 @@ func (u *ObjectiveEventData) UnmarshalJSON(data []byte) error {
 	case "toolTaskFinished":
 		u.ToolTaskFinished = new(ObjectiveEventData_ToolTaskFinished)
 		return json.Unmarshal(data, u.ToolTaskFinished)
+	case "skillInvoked":
+		u.SkillInvoked = new(ObjectiveEventData_SkillInvoked)
+		return json.Unmarshal(data, u.SkillInvoked)
 	}
 	return fmt.Errorf("ObjectiveEventData: unknown type %q", probe.Tag)
 }
@@ -3870,6 +4062,103 @@ func (u *ObjectiveQueuedActionData) UnmarshalJSON(data []byte) error {
 		return json.Unmarshal(data, u.SubAgentUpdated)
 	}
 	return fmt.Errorf("ObjectiveQueuedActionData: unknown type %q", probe.Tag)
+}
+
+// ObjectiveSkill is a skill an objective can use. An objective's skills are
+//
+//	fixed when it is created: later edits to a skill, or to which skills its
+//	variation assigns, do not change them.
+type ObjectiveSkill struct {
+	// The objective skill's ID. The name is the skill's key.
+	Metadata *BareMetadata `json:"metadata"`
+	// The skill as it was when the objective was created.
+	Snapshot *ObjectiveSkillSnapshot `json:"snapshot"`
+	Info     *ObjectiveSkillInfo     `json:"info"`
+}
+
+// ObjectiveSkillDetail is an ObjectiveSkill with the body the objective uses.
+type ObjectiveSkillDetail struct {
+	Metadata *BareMetadata           `json:"metadata"`
+	Snapshot *ObjectiveSkillSnapshot `json:"snapshot"`
+	Info     *ObjectiveSkillInfo     `json:"info"`
+	// The skill's body as the objective uses it, which may differ from the
+	//  skill's body today.
+	Content string `json:"content"`
+}
+
+// ObjectiveSkillInfo is the state of a skill in a running objective.
+type ObjectiveSkillInfo struct {
+	// When the model loaded the skill's body into the objective's current
+	//  context window. Unset when it has not.
+	LoadedAt *time.Time `json:"loadedAt,omitempty"`
+	// The sub-agent objectives this skill started, oldest first. Empty for a
+	//  skill that runs inline.
+	SubObjectiveIds []string `json:"subObjectiveIds,omitempty"`
+}
+
+// ObjectiveSkillSnapshot is what an objective recorded about a skill when it
+//
+//	was created.
+//
+// ObjectiveSkillSnapshot is a oneOf union; at most one variant is non-nil. All variants
+// nil means the union was unset (protobuf empty/default) in the response.
+type ObjectiveSkillSnapshot struct {
+	AgentSkill   *ObjectiveSkillSnapshot_AgentSkill   `json:"-"`
+	ToolSetSkill *ObjectiveSkillSnapshot_ToolSetSkill `json:"-"`
+}
+
+func (u ObjectiveSkillSnapshot) MarshalJSON() ([]byte, error) {
+	var chosen any
+	count := 0
+	if u.AgentSkill != nil {
+		chosen = u.AgentSkill
+		count++
+	}
+	if u.ToolSetSkill != nil {
+		chosen = u.ToolSetSkill
+		count++
+	}
+	if count == 0 {
+		return []byte("{}"), nil
+	}
+	if count > 1 {
+		return nil, fmt.Errorf("ObjectiveSkillSnapshot: exactly one variant must be set, got %d", count)
+	}
+	return json.Marshal(chosen)
+}
+
+// NewObjectiveSkillSnapshotAgentSkill returns a ObjectiveSkillSnapshot with the AgentSkill variant selected.
+func NewObjectiveSkillSnapshotAgentSkill(v ObjectiveSkillSnapshot_AgentSkill) ObjectiveSkillSnapshot {
+	v.Type = "agentSkill"
+	return ObjectiveSkillSnapshot{AgentSkill: &v}
+}
+
+// NewObjectiveSkillSnapshotToolSetSkill returns a ObjectiveSkillSnapshot with the ToolSetSkill variant selected.
+func NewObjectiveSkillSnapshotToolSetSkill(v ObjectiveSkillSnapshot_ToolSetSkill) ObjectiveSkillSnapshot {
+	v.Type = "toolSetSkill"
+	return ObjectiveSkillSnapshot{ToolSetSkill: &v}
+}
+
+func (u *ObjectiveSkillSnapshot) UnmarshalJSON(data []byte) error {
+	*u = ObjectiveSkillSnapshot{}
+	var probe struct {
+		Tag string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return err
+	}
+	if probe.Tag == "" {
+		return nil
+	}
+	switch probe.Tag {
+	case "agentSkill":
+		u.AgentSkill = new(ObjectiveSkillSnapshot_AgentSkill)
+		return json.Unmarshal(data, u.AgentSkill)
+	case "toolSetSkill":
+		u.ToolSetSkill = new(ObjectiveSkillSnapshot_ToolSetSkill)
+		return json.Unmarshal(data, u.ToolSetSkill)
+	}
+	return fmt.Errorf("ObjectiveSkillSnapshot: unknown type %q", probe.Tag)
 }
 
 // The state before this write. OBJECTIVE_STATE_UNSPECIFIED when the
@@ -4198,8 +4487,24 @@ type ObjectiveToolCallWithResult struct {
 	ResolvedSecrets []ResolvedSecret `json:"resolvedSecrets"`
 }
 
+// How far this secret travels down the objective's sub-agent tree, as
+//
+//	set at creation. On a sub-agent's objective it is what remains for
+//	that objective's own sub-agents.
+type ObjectiveSecretSubAgentInheritance string
+
+const (
+	ObjectiveSecretSubAgentInheritanceSubAgentInheritanceNone   ObjectiveSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	ObjectiveSecretSubAgentInheritanceSubAgentInheritanceDirect ObjectiveSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	ObjectiveSecretSubAgentInheritanceSubAgentInheritanceAll    ObjectiveSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
+
 type Objective_Secret struct {
 	Name string `json:"name"`
+	// How far this secret travels down the objective's sub-agent tree, as
+	//  set at creation. On a sub-agent's objective it is what remains for
+	//  that objective's own sub-agents.
+	SubAgentInheritance *ObjectiveSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
 
 // Omit tool request
@@ -4211,6 +4516,16 @@ type OmitToolRequest struct {
 	ToolSetID *string `json:"toolSetId,omitempty"`
 	// Tool ID. Accepts the canonical tool_… form or the
 	//  external_id:<value> form.
+	ID *string `json:"id,omitempty"`
+}
+
+// Omit tool set skill request.
+type OmitToolSetSkillRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// Tool set ID. Accepts the canonical `toolset_…` form or the `external_id:<value>` form.
+	ToolSetID *string `json:"toolSetId,omitempty"`
+	// Tool set skill ID.
 	ID *string `json:"id,omitempty"`
 }
 
@@ -4464,18 +4779,18 @@ func (u *RemoveAgentVariationAssignmentRequest) UnmarshalJSON(data []byte) error
 	return fmt.Errorf("RemoveAgentVariationAssignmentRequest: unknown type %q", probe.Tag)
 }
 
-// Remove by memory layer ID. An unassigned layer returns NotFound.
+// Remove by skill ID. An unassigned skill returns NotFound.
 //
 //	The parent variation must still exist and be accessible.
-type RemoveAgentVariationMemoryLayerRequest struct {
+type RemoveAgentVariationSkillRequest struct {
 	// Workspace ID.
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	// Agent ID. Accepts the canonical `agent_…` form or the `external_id:<value>` form.
 	AgentID *string `json:"agentId,omitempty"`
 	// Variation ID. Accepts the canonical `agentvar_…` form or the `external_id:<value>` form.
 	VariationID *string `json:"variationId,omitempty"`
-	// Layer to detach. Accepts memlyr_… or external_id:<value>.
-	MemoryLayerID string `json:"memoryLayerId"`
+	// Skill to remove. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form.
+	SkillID string `json:"skillId"`
 }
 
 type RemoveObjectiveQueuedActionRequest struct {
@@ -4566,6 +4881,16 @@ type RestoreToolRequest struct {
 	ToolSetID *string `json:"toolSetId,omitempty"`
 	// Tool ID. Accepts the canonical tool_… form or the
 	//  external_id:<value> form.
+	ID *string `json:"id,omitempty"`
+}
+
+// Restore tool set skill request.
+type RestoreToolSetSkillRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// Tool set ID. Accepts the canonical `toolset_…` form or the `external_id:<value>` form.
+	ToolSetID *string `json:"toolSetId,omitempty"`
+	// Tool set skill ID.
 	ID *string `json:"id,omitempty"`
 }
 
@@ -4762,6 +5087,53 @@ type SetToolCallContentRequest_TextBlock struct {
 	Text string `json:"text"`
 }
 
+// SkillFrontmatter holds the optional fields of the Agent Skills format, so
+//
+//	a skill written elsewhere keeps them.
+type SkillFrontmatter struct {
+	// The license the skill is offered under.
+	License *string `json:"license,omitempty"`
+	// What the skill needs from its environment.
+	Compatibility *string `json:"compatibility,omitempty"`
+	// Free-form key-value pairs.
+	Metadata map[string]string `json:"metadata,omitempty"`
+}
+
+// How the skill ran.
+type SkillInvokedExecution string
+
+const (
+	SkillInvokedExecutionSkillExecutionUnspecified SkillInvokedExecution = "SKILL_EXECUTION_UNSPECIFIED"
+	SkillInvokedExecutionSkillExecutionInline      SkillInvokedExecution = "SKILL_EXECUTION_INLINE"
+	SkillInvokedExecutionSkillExecutionSubAgent    SkillInvokedExecution = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+// SkillInvoked reports that the model called the skill tool for one of the
+//
+//	objective's skills. The skill's body is not in the event: it reaches the
+//	model as the result of the same tool call.
+type SkillInvoked struct {
+	// The objective's skill. Its name is the key the model called it by.
+	ObjectiveSkill *BareMetadata `json:"objectiveSkill"`
+	// How the skill ran.
+	Execution SkillInvokedExecution `json:"execution"`
+	// The tool call that invoked the skill.
+	ToolCallID string `json:"toolCallId"`
+	// The sub-agent objective the skill runs in. Set when execution is
+	//  SUB_AGENT.
+	SubObjectiveID *string `json:"subObjectiveId,omitempty"`
+}
+
+// SkillResource is one file of a skill on its server.
+type SkillResource struct {
+	// The file's resource URI.
+	URI string `json:"uri"`
+	// SHA-256 digest of the file, in the form "sha256:<hex>".
+	Digest string `json:"digest"`
+	// Size of the file in bytes. Absent when the server gave none.
+	SizeBytes *string `json:"sizeBytes,omitempty"`
+}
+
 // A rule on the tool's tool set.
 type Source_Rule struct {
 	ID   string `json:"id"`
@@ -4842,6 +5214,9 @@ type SubAgentSpawned struct {
 	Agent     *ResourceMetadata  `json:"agent"`
 	Objective *OperationMetadata `json:"objective"`
 	Task      string             `json:"task"`
+	// The skill that started the sub-agent. Unset for a sub-agent the model
+	//  called as an assigned agent. Its name is the skill's key.
+	ObjectiveSkill *BareMetadata `json:"objectiveSkill,omitempty"`
 }
 
 type SubAgentUpdatedStatus string
@@ -4862,6 +5237,11 @@ type SubAgentUpdated struct {
 	Objective *BareMetadata         `json:"objective,omitempty"`
 	Status    SubAgentUpdatedStatus `json:"status"`
 	Message   *string               `json:"message,omitempty"`
+	// The sub-agent's reply when it completed or finished its turn. This is
+	//  structured output as JSON when available, otherwise assistant text.
+	Reply *string `json:"reply,omitempty"`
+	// Whether reply was truncated to 8,000 characters.
+	ReplyTruncated *bool `json:"replyTruncated,omitempty"`
 }
 
 // Subject is a person within a tenant as a readable record. Like Tenant it
@@ -4942,6 +5322,9 @@ type SyncCompleted struct {
 	ToolsSynced int32 `json:"toolsSynced"`
 	// Optional message with additional details.
 	Message string `json:"message"`
+	// Number of skills the tool set's server offers after the sync. Zero for
+	//  a tool set that does not offer skills.
+	SkillsSynced *int32 `json:"skillsSynced,omitempty"`
 }
 
 // Emitted when automatic syncing stops after 24 consecutive failures.
@@ -5996,6 +6379,10 @@ type ToolSetAdapter_MCP struct {
 	//  input. When it passes, the task is cancelled and the tool call fails.
 	//  Defaults to 24 hours.
 	TaskTimeout *string `json:"taskTimeout,omitempty"`
+	// Offer this server's skills to agents that use the tool set. The
+	//  server must support the MCP skills extension; one that does not
+	//  simply has no skills. Off by default.
+	SkillsEnabled *bool `json:"skillsEnabled,omitempty"`
 }
 
 // ToolSetAdapter_OpenAPI is a oneOf union; at most one variant is non-nil. All variants
@@ -6313,6 +6700,76 @@ type ToolSetSecretInfo struct {
 
 type ToolSetSecretSpec struct {
 	Value *string `json:"value,omitempty"`
+}
+
+// Output only. Use the :omit and :restore actions to change it; a tool set
+//
+//	sync archives a skill its server stopped offering.
+type ToolSetSkillState string
+
+const (
+	ToolSetSkillStateStateUnspecified ToolSetSkillState = "STATE_UNSPECIFIED"
+	ToolSetSkillStateStateAvailable   ToolSetSkillState = "STATE_AVAILABLE"
+	ToolSetSkillStateStateOmitted     ToolSetSkillState = "STATE_OMITTED"
+	ToolSetSkillStateStateArchived    ToolSetSkillState = "STATE_ARCHIVED"
+)
+
+// ToolSetSkill is a skill an MCP tool set's server offers, as the server
+//
+//	described it at the last sync. Cadenya holds the description and the list
+//	of the skill's files, not the body: an objective fetches the body from the
+//	server the first time its model uses the skill.
+type ToolSetSkill struct {
+	// metadata.name is the skill's name on its server.
+	Metadata *ResourceMetadata `json:"metadata"`
+	Spec     *ToolSetSkillSpec `json:"spec"`
+	Info     *ToolSetSkillInfo `json:"info"`
+	// Output only. Use the :omit and :restore actions to change it; a tool set
+	//  sync archives a skill its server stopped offering.
+	State ToolSetSkillState `json:"state"`
+}
+
+// ToolSetSkillInfo is read-only data about a tool set's skill.
+type ToolSetSkillInfo struct {
+	ToolSet *ResourceMetadata `json:"toolSet"`
+	// Identifies this revision of the skill within its tool set: a hash of the
+	//  URI, the frontmatter and the files. A skill that changes on the server
+	//  becomes a new ToolSetSkill and the old one is archived.
+	Signature string `json:"signature"`
+	// SHA-256 digest of the skill's SKILL.md, in the form "sha256:<hex>".
+	ContentDigest string `json:"contentDigest"`
+	// Size of the skill's SKILL.md in bytes.
+	SizeBytes string `json:"sizeBytes"`
+	// When the skill was first seen on the server.
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+}
+
+// ToolSetSkillSource names the tool set whose server an objective skill comes
+//
+//	from. The skill's body is the server's: treat it as you would a result of
+//	one of the tool set's tools.
+type ToolSetSkillSource struct {
+	// The tool set. It may have been changed or deleted since.
+	ToolSet *BareMetadata `json:"toolSet"`
+	// The tool set's skill as it was when the objective was created.
+	ToolSetSkill *BareMetadata `json:"toolSetSkill"`
+	// The resource URI of the skill's SKILL.md on the server.
+	URI string `json:"uri"`
+}
+
+// ToolSetSkillSpec is what the server said about the skill. It cannot be
+//
+//	edited: it changes when the server's skill does and the tool set syncs.
+type ToolSetSkillSpec struct {
+	// The resource URI of the skill's SKILL.md on the server.
+	URI string `json:"uri"`
+	// When to use the skill, as the model is shown it.
+	Description string `json:"description"`
+	// The skill's SKILL.md frontmatter as the server sent it. Stored and
+	//  returned unchanged. No field of it grants the skill anything.
+	Frontmatter map[string]any `json:"frontmatter,omitempty"`
+	// Every file of the skill, SKILL.md included.
+	Resources []SkillResource `json:"resources"`
 }
 
 type ToolSetSpec struct {
@@ -6678,21 +7135,21 @@ type UpdateAgentScheduleRequest struct {
 	UpdateMask *string `json:"updateMask,omitempty"`
 }
 
-// Update an existing memory layer assignment. Only `position` is mutable.
-//
-//	A new position that collides with another assignment on the same variation
-//	is rejected with InvalidArgument. An unassigned layer returns NotFound.
-type UpdateAgentVariationMemoryLayerRequest struct {
+// Update agent skill request.
+type UpdateAgentSkillRequest struct {
 	// Workspace ID.
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	// Agent ID. Accepts the canonical `agent_…` form or the `external_id:<value>` form.
 	AgentID *string `json:"agentId,omitempty"`
-	// Variation ID. Accepts the canonical `agentvar_…` form or the `external_id:<value>` form.
-	VariationID *string `json:"variationId,omitempty"`
-	// Layer to reposition. Accepts memlyr_… or external_id:<value>.
-	MemoryLayerID string `json:"memoryLayerId"`
-	// New position. Only field currently updatable on an assignment.
-	Position int32 `json:"position"`
+	// Skill ID. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form.
+	ID       *string                 `json:"id,omitempty"`
+	Metadata *UpdateResourceMetadata `json:"metadata,omitempty"`
+	Spec     *AgentSkillSpec         `json:"spec,omitempty"`
+	// A new body, as Markdown. 1 byte to 100 KiB. Leave it unset to keep the
+	//  body as it is.
+	Content *string `json:"content,omitempty"`
+	// Fields of metadata and spec to update.
+	UpdateMask *string `json:"updateMask,omitempty"`
 }
 
 // Update agent variation request
@@ -6706,13 +7163,41 @@ type UpdateAgentVariationRequest struct {
 	Metadata *UpdateResourceMetadata `json:"metadata,omitempty"`
 	Spec     *AgentVariationSpec     `json:"spec,omitempty"`
 	// Fields to update. Assignment lists are replaced as a whole, never merged.
-	//  Select spec.assignments or spec.memory_layer_assignments to replace/clear
+	//  Select spec.assignments or spec.skill_assignments to replace/clear
 	//  one list. Selecting spec replaces the entire spec (including omitted lists);
 	//  * replaces all mutable fields. Element/index paths are not supported.
 	//  Without a mask, infer paths from non-empty fields: non-empty assignment
 	//  lists replace existing lists, while omitted/empty lists remain unchanged.
 	//  To clear a list, explicitly include its path in the mask.
 	UpdateMask *string `json:"updateMask,omitempty"`
+}
+
+// How the skill runs on this variation from now on. Objectives already
+//
+//	running keep the mode they started with.
+type UpdateAgentVariationSkillRequestExecution string
+
+const (
+	UpdateAgentVariationSkillRequestExecutionSkillExecutionUnspecified UpdateAgentVariationSkillRequestExecution = "SKILL_EXECUTION_UNSPECIFIED"
+	UpdateAgentVariationSkillRequestExecutionSkillExecutionInline      UpdateAgentVariationSkillRequestExecution = "SKILL_EXECUTION_INLINE"
+	UpdateAgentVariationSkillRequestExecutionSkillExecutionSubAgent    UpdateAgentVariationSkillRequestExecution = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+// Update an existing skill assignment. Only `execution` is mutable. An
+//
+//	unassigned skill returns NotFound.
+type UpdateAgentVariationSkillRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// Agent ID. Accepts the canonical `agent_…` form or the `external_id:<value>` form.
+	AgentID *string `json:"agentId,omitempty"`
+	// Variation ID. Accepts the canonical `agentvar_…` form or the `external_id:<value>` form.
+	VariationID *string `json:"variationId,omitempty"`
+	// Skill whose assignment changes. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form.
+	SkillID string `json:"skillId"`
+	// How the skill runs on this variation from now on. Objectives already
+	//  running keep the mode they started with.
+	Execution UpdateAgentVariationSkillRequestExecution `json:"execution"`
 }
 
 type UpdateMemoryEntryRequest struct {
@@ -7022,19 +7507,28 @@ func (u *VariationAssignment) UnmarshalJSON(data []byte) error {
 	return fmt.Errorf("VariationAssignment: unknown type %q", probe.Tag)
 }
 
-// A whole memory layer in a variation's baseline memory cascade. Identified
+// How the skill runs on this variation. Unset on input means inline. Reads
 //
-//	by the memory layer ID; no assignment junction ID is exposed. Entry pinning
-//	remains an objective-level capability.
-type VariationMemoryLayerAssignment struct {
-	// Accepts the canonical memlyr_… ID or external_id:<value> on input.
+//	always return the mode in effect.
+type VariationSkillAssignmentExecution string
+
+const (
+	VariationSkillAssignmentExecutionSkillExecutionUnspecified VariationSkillAssignmentExecution = "SKILL_EXECUTION_UNSPECIFIED"
+	VariationSkillAssignmentExecutionSkillExecutionInline      VariationSkillAssignmentExecution = "SKILL_EXECUTION_INLINE"
+	VariationSkillAssignmentExecutionSkillExecutionSubAgent    VariationSkillAssignmentExecution = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+// A skill of the variation's agent that this variation activates, and how it
+//
+//	runs there. Identified by the skill ID; no assignment junction ID is
+//	exposed.
+type VariationSkillAssignment struct {
+	// Accepts the canonical agentskill_… ID or external_id:<value> on input.
 	//  Reads always return the canonical ID.
-	MemoryLayerID string `json:"memoryLayerId"`
-	// Position is specificity: lower positions are consulted first; the highest
-	//  position is the most general fallback. Gaps and zero are valid. Positions
-	//  must be unique within a variation. Explicitly required in a full spec;
-	//  only AddAgentVariationMemoryLayer can choose an append position for you.
-	Position int32 `json:"position"`
+	SkillID string `json:"skillId"`
+	// How the skill runs on this variation. Unset on input means inline. Reads
+	//  always return the mode in effect.
+	Execution VariationSkillAssignmentExecution `json:"execution"`
 }
 
 type VerifyTrustedEndpointRequest struct {
@@ -7119,6 +7613,7 @@ const (
 	WebhookDeliveryDataEventTypeObjectiveEventTypeToolElicitationResponded WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED"
 	WebhookDeliveryDataEventTypeObjectiveEventTypeToolTaskStarted          WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED"
 	WebhookDeliveryDataEventTypeObjectiveEventTypeToolTaskFinished         WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeSkillInvoked             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"
 )
 
 type WebhookDeliveryData struct {
@@ -7279,6 +7774,19 @@ type WidgetSessionInfo struct {
 	LastActiveAt *time.Time `json:"lastActiveAt,omitempty"`
 }
 
+// Whether the sub-agents a conversation starts receive the session's
+//
+//	pinned_parameters. Unset means none do, so a sub-agent's tool calls are
+//	not held to the pinned values. Flows to every objective the session
+//	creates, as CreateObjectiveRequest.sub_agent_inheritance.
+type WidgetSessionSpecSubAgentInheritance string
+
+const (
+	WidgetSessionSpecSubAgentInheritanceSubAgentInheritanceNone   WidgetSessionSpecSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	WidgetSessionSpecSubAgentInheritanceSubAgentInheritanceDirect WidgetSessionSpecSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	WidgetSessionSpecSubAgentInheritanceSubAgentInheritanceAll    WidgetSessionSpecSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
+
 // WidgetSessionSpec is the configuration of a session, fixed at mint.
 type WidgetSessionSpec struct {
 	// Widget this session is minted against. Accepts the canonical `wgt_…` form
@@ -7314,13 +7822,32 @@ type WidgetSessionSpec struct {
 	//  the session creates. See ToolRule for binding pinned keys to nested or
 	//  differently named parameters.
 	PinnedParameters map[string]string `json:"pinnedParameters,omitempty"`
+	// Whether the sub-agents a conversation starts receive the session's
+	//  pinned_parameters. Unset means none do, so a sub-agent's tool calls are
+	//  not held to the pinned values. Flows to every objective the session
+	//  creates, as CreateObjectiveRequest.sub_agent_inheritance.
+	SubAgentInheritance *WidgetSessionSpecSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
+
+// How far this secret travels down the sub-agent tree of each
+//
+//	conversation the session creates.
+type WidgetSessionSecretSubAgentInheritance string
+
+const (
+	WidgetSessionSecretSubAgentInheritanceSubAgentInheritanceNone   WidgetSessionSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_NONE"
+	WidgetSessionSecretSubAgentInheritanceSubAgentInheritanceDirect WidgetSessionSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_DIRECT"
+	WidgetSessionSecretSubAgentInheritanceSubAgentInheritanceAll    WidgetSessionSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
+)
 
 // Secret is the name-only echo of a secret attached to the session. Values
 //
 //	are never returned.
 type WidgetSession_Secret struct {
 	Name string `json:"name"`
+	// How far this secret travels down the sub-agent tree of each
+	//  conversation the session creates.
+	SubAgentInheritance *WidgetSessionSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
 
 // WidgetSpec is the user-provided configuration for a widget.
@@ -7794,6 +8321,11 @@ type ObjectiveEventData_ToolTaskFinished struct {
 	ToolTaskFinished *ToolTaskFinished `json:"toolTaskFinished"`
 }
 
+type ObjectiveEventData_SkillInvoked struct {
+	Type         string        `json:"type"`
+	SkillInvoked *SkillInvoked `json:"skillInvoked"`
+}
+
 type CallableTool_Tool struct {
 	Type string            `json:"type"`
 	Tool *ResourceMetadata `json:"tool"`
@@ -7896,6 +8428,54 @@ type SetToolCallContentRequest_ContentBlock_Image struct {
 type SetToolCallContentRequest_ContentBlock_Audio struct {
 	Type  string                                `json:"type"`
 	Audio *SetToolCallContentRequest_AudioBlock `json:"audio"`
+}
+
+// How the skill runs when the model invokes it.
+type ObjectiveSkillSnapshotAgentSkillExecution string
+
+const (
+	ObjectiveSkillSnapshotAgentSkillExecutionSkillExecutionUnspecified ObjectiveSkillSnapshotAgentSkillExecution = "SKILL_EXECUTION_UNSPECIFIED"
+	ObjectiveSkillSnapshotAgentSkillExecutionSkillExecutionInline      ObjectiveSkillSnapshotAgentSkillExecution = "SKILL_EXECUTION_INLINE"
+	ObjectiveSkillSnapshotAgentSkillExecutionSkillExecutionSubAgent    ObjectiveSkillSnapshotAgentSkillExecution = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+type ObjectiveSkillSnapshot_AgentSkill struct {
+	Type       string            `json:"type"`
+	AgentSkill *AgentSkillSource `json:"agentSkill"`
+	// The key the model passes to the skill tool. Unique within the objective.
+	Key string `json:"key"`
+	// What the skill does and when to use it, as listed in the system prompt.
+	Description string `json:"description"`
+	// How the skill runs when the model invokes it.
+	Execution ObjectiveSkillSnapshotAgentSkillExecution `json:"execution"`
+	// SHA-256 digest of the body, in the form "sha256:<hex>".
+	ContentDigest string `json:"contentDigest"`
+	// Size of the body in bytes.
+	SizeBytes string `json:"sizeBytes"`
+}
+
+// How the skill runs when the model invokes it.
+type ObjectiveSkillSnapshotToolSetSkillExecution string
+
+const (
+	ObjectiveSkillSnapshotToolSetSkillExecutionSkillExecutionUnspecified ObjectiveSkillSnapshotToolSetSkillExecution = "SKILL_EXECUTION_UNSPECIFIED"
+	ObjectiveSkillSnapshotToolSetSkillExecutionSkillExecutionInline      ObjectiveSkillSnapshotToolSetSkillExecution = "SKILL_EXECUTION_INLINE"
+	ObjectiveSkillSnapshotToolSetSkillExecutionSkillExecutionSubAgent    ObjectiveSkillSnapshotToolSetSkillExecution = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+type ObjectiveSkillSnapshot_ToolSetSkill struct {
+	Type         string              `json:"type"`
+	ToolSetSkill *ToolSetSkillSource `json:"toolSetSkill"`
+	// The key the model passes to the skill tool. Unique within the objective.
+	Key string `json:"key"`
+	// What the skill does and when to use it, as listed in the system prompt.
+	Description string `json:"description"`
+	// How the skill runs when the model invokes it.
+	Execution ObjectiveSkillSnapshotToolSetSkillExecution `json:"execution"`
+	// SHA-256 digest of the body, in the form "sha256:<hex>".
+	ContentDigest string `json:"contentDigest"`
+	// Size of the body in bytes.
+	SizeBytes string `json:"sizeBytes"`
 }
 
 type AddAgentVariationAssignmentRequest_ToolID struct {
@@ -8150,6 +8730,26 @@ const (
 	AgentServiceListAgentFeedbackSentimentFeedbackSentimentNegative    AgentServiceListAgentFeedbackSentiment = "FEEDBACK_SENTIMENT_NEGATIVE"
 )
 
+// How the skill runs on this variation. Unset means inline.
+type AddAgentVariationSkillRequestExecution2 string
+
+const (
+	AddAgentVariationSkillRequestExecution2SkillExecutionUnspecified AddAgentVariationSkillRequestExecution2 = "SKILL_EXECUTION_UNSPECIFIED"
+	AddAgentVariationSkillRequestExecution2SkillExecutionInline      AddAgentVariationSkillRequestExecution2 = "SKILL_EXECUTION_INLINE"
+	AddAgentVariationSkillRequestExecution2SkillExecutionSubAgent    AddAgentVariationSkillRequestExecution2 = "SKILL_EXECUTION_SUB_AGENT"
+)
+
+// How the skill runs on this variation from now on. Objectives already
+//
+//	running keep the mode they started with.
+type UpdateAgentVariationSkillRequestExecution2 string
+
+const (
+	UpdateAgentVariationSkillRequestExecution2SkillExecutionUnspecified UpdateAgentVariationSkillRequestExecution2 = "SKILL_EXECUTION_UNSPECIFIED"
+	UpdateAgentVariationSkillRequestExecution2SkillExecutionInline      UpdateAgentVariationSkillRequestExecution2 = "SKILL_EXECUTION_INLINE"
+	UpdateAgentVariationSkillRequestExecution2SkillExecutionSubAgent    UpdateAgentVariationSkillRequestExecution2 = "SKILL_EXECUTION_SUB_AGENT"
+)
+
 type AgentServiceListAgentWebhookDeliveriesEventType string
 
 const (
@@ -8181,14 +8781,7 @@ const (
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolElicitationResponded AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED"
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskStarted          AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED"
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskFinished         AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
-)
-
-type MemoryServiceListMemoryLayersType string
-
-const (
-	MemoryServiceListMemoryLayersTypeMemoryLayerTypeUnspecified MemoryServiceListMemoryLayersType = "MEMORY_LAYER_TYPE_UNSPECIFIED"
-	MemoryServiceListMemoryLayersTypeMemoryLayerTypeEpisodic    MemoryServiceListMemoryLayersType = "MEMORY_LAYER_TYPE_EPISODIC"
-	MemoryServiceListMemoryLayersTypeMemoryLayerTypeSkills      MemoryServiceListMemoryLayersType = "MEMORY_LAYER_TYPE_SKILLS"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSkillInvoked             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"
 )
 
 type ModelServiceListModelsState string
@@ -8211,6 +8804,23 @@ const (
 	ObjectiveServiceListObjectivesStateObjectiveStateFinalized    ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_FINALIZED"
 	ObjectiveServiceListObjectivesStateObjectiveStateTimedOut     ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_TIMED_OUT"
 	ObjectiveServiceListObjectivesStateObjectiveStateInterrupting ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_INTERRUPTING"
+)
+
+// Whether the sub-agents this objective starts receive its
+//
+//	pinned_parameters and system_prompt_data. Unset means none do.
+//
+//	A sub-agent that receives them gets a copy of pinned_parameters, and
+//	system_prompt_data merged over the data the model chose for it: where
+//	both set the same top-level key, this objective's value is used. The
+//	merged data must still satisfy the sub-agent's system_prompt_data_schema.
+//	first_user_message_data is never passed on.
+type CreateObjectiveRequestSubAgentInheritance2 string
+
+const (
+	CreateObjectiveRequestSubAgentInheritance2SubAgentInheritanceNone   CreateObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_NONE"
+	CreateObjectiveRequestSubAgentInheritance2SubAgentInheritanceDirect CreateObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_DIRECT"
+	CreateObjectiveRequestSubAgentInheritance2SubAgentInheritanceAll    CreateObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_ALL"
 )
 
 type ObjectiveServiceListObjectiveElicitationsState string
@@ -8268,12 +8878,38 @@ const (
 	ObjectiveServiceListObjectiveToolCallsExecutionStatusToolCallExecutionStatusWaitingForTask    ObjectiveServiceListObjectiveToolCallsExecutionStatus = "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"
 )
 
+// Whether the sub-agents this objective starts receive its
+//
+//	pinned_parameters and system_prompt_data. Unset means none do.
+//
+//	A sub-agent that receives them gets a copy of pinned_parameters, and
+//	system_prompt_data merged over the data the model chose for it: where
+//	both set the same top-level key, this objective's value is used. The
+//	merged data must still satisfy the sub-agent's system_prompt_data_schema.
+//	first_user_message_data is never passed on.
+type CreateAndStreamObjectiveRequestSubAgentInheritance2 string
+
+const (
+	CreateAndStreamObjectiveRequestSubAgentInheritance2SubAgentInheritanceNone   CreateAndStreamObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_NONE"
+	CreateAndStreamObjectiveRequestSubAgentInheritance2SubAgentInheritanceDirect CreateAndStreamObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_DIRECT"
+	CreateAndStreamObjectiveRequestSubAgentInheritance2SubAgentInheritanceAll    CreateAndStreamObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_ALL"
+)
+
 type ToolServiceListToolSetsState string
 
 const (
 	ToolServiceListToolSetsStateStateUnspecified ToolServiceListToolSetsState = "STATE_UNSPECIFIED"
 	ToolServiceListToolSetsStateStateActive      ToolServiceListToolSetsState = "STATE_ACTIVE"
 	ToolServiceListToolSetsStateStateArchived    ToolServiceListToolSetsState = "STATE_ARCHIVED"
+)
+
+type ToolServiceListToolSetSkillsStates string
+
+const (
+	ToolServiceListToolSetSkillsStatesStateUnspecified ToolServiceListToolSetSkillsStates = "STATE_UNSPECIFIED"
+	ToolServiceListToolSetSkillsStatesStateAvailable   ToolServiceListToolSetSkillsStates = "STATE_AVAILABLE"
+	ToolServiceListToolSetSkillsStatesStateOmitted     ToolServiceListToolSetSkillsStates = "STATE_OMITTED"
+	ToolServiceListToolSetSkillsStatesStateArchived    ToolServiceListToolSetSkillsStates = "STATE_ARCHIVED"
 )
 
 type ToolServiceListToolsStates string
@@ -8442,10 +9078,19 @@ type CreateAgentVariationRequestParam struct {
 // MemoryLayerSpecParam is the request-direction view of MemoryLayerSpec:
 // server-owned (readOnly) fields are not accepted as input.
 type MemoryLayerSpecParam struct {
-	Type MemoryLayerSpecType `json:"type"`
-	// Human-readable description of the layer's purpose. Encouraged for
-	//  user-created layers; system-managed layers may have a generated description.
+	// Human-readable description of the layer's purpose. Layers the runtime
+	//  creates have a generated description.
 	Description *string `json:"description,omitempty"`
+	// The agent this memory belongs to. Required on create, where it accepts
+	//  the canonical agent_… ID or external_id:<value>; reads return the
+	//  canonical ID. Cannot be changed. Empty only on layers created before
+	//  layers belonged to agents; no objective reads those by scope.
+	AgentID string `json:"agentId"`
+	// Separates several layers of the same agent, tenant and subject. An
+	//  objective created with this episodic_memory key reads and writes the
+	//  layer; a layer with no key is read by every objective in its scope.
+	//  Optional on create; cannot be changed.
+	EpisodicKey string `json:"episodicKey"`
 }
 
 // ObjectiveEpisodicConfigParam is the request-direction view of ObjectiveEpisodicConfig:
@@ -8691,6 +9336,11 @@ type WidgetSessionSpecParam struct {
 	//  the session creates. See ToolRule for binding pinned keys to nested or
 	//  differently named parameters.
 	PinnedParameters map[string]string `json:"pinnedParameters,omitempty"`
+	// Whether the sub-agents a conversation starts receive the session's
+	//  pinned_parameters. Unset means none do, so a sub-agent's tool calls are
+	//  not held to the pinned values. Flows to every objective the session
+	//  creates, as CreateObjectiveRequest.sub_agent_inheritance.
+	SubAgentInheritance *WidgetSessionSpecSubAgentInheritance `json:"subAgentInheritance,omitempty"`
 }
 
 // ToolSpec_Config_OpenAPIParam is the request-direction view of ToolSpec_Config_OpenAPI:

@@ -91,6 +91,7 @@ func (s *ObjectivesSuite) TestCreate() {
 		PinnedParameters(map[string]string{}).
 		ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 		SystemPrompt("sample").
+		SubAgentInheritance(cadenya.CreateObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
@@ -115,6 +116,7 @@ func (s *ObjectivesSuite) TestCreate() {
 			PinnedParameters(map[string]string{}).
 			ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 			SystemPrompt("sample").
+			SubAgentInheritance(cadenya.CreateObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -474,6 +476,58 @@ func (s *ObjectivesSuite) TestRemoveQueuedAction() {
 	})
 }
 
+func (s *ObjectivesSuite) TestListSkills() {
+	g := loadGolden(s.T(), "ObjectiveService_ListObjectiveSkills")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	page, err := client.Objectives().ListSkills(ctx, "sample", (&cadenya.ObjectiveListSkillsBuilder{}).
+		WorkspaceID("sample").
+		Limit(1).
+		Cursor("sample").
+		ToParams())
+	s.Require().NoError(err)
+	items, err := page.All(ctx)
+	s.Require().NoError(err)
+	s.Require().Len(items, 2)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/objectives/sample/skills", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Objectives().ListSkills(ctx, "sample", (&cadenya.ObjectiveListSkillsBuilder{}).
+			Limit(1).
+			Cursor("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ObjectivesSuite) TestRetrieveSkill() {
+	g := loadGolden(s.T(), "ObjectiveService_GetObjectiveSkill")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Objectives().RetrieveSkill(ctx, "sample", "sample", (&cadenya.ObjectiveRetrieveSkillBuilder{}).
+		WorkspaceID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/objectives/sample/skills/sample", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Objectives().RetrieveSkill(ctx, "sample", "sample", (&cadenya.ObjectiveRetrieveSkillBuilder{}).
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
 func (s *ObjectivesSuite) TestListToolCalls() {
 	g := loadGolden(s.T(), "ObjectiveService_ListObjectiveToolCalls")
 	server, served := goldenServer(s.T(), g)
@@ -757,6 +811,7 @@ func (s *ObjectivesSuite) TestCreateAndStream() {
 		PinnedParameters(map[string]string{}).
 		ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 		SystemPrompt("sample").
+		SubAgentInheritance(cadenya.CreateAndStreamObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 		IncludeDeltas(true).
 		ToParams())
 	s.Require().NoError(err)
@@ -788,6 +843,7 @@ func (s *ObjectivesSuite) TestCreateAndStream() {
 			PinnedParameters(map[string]string{}).
 			ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 			SystemPrompt("sample").
+			SubAgentInheritance(cadenya.CreateAndStreamObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 			IncludeDeltas(true).
 			ToParams())
 		s.Require().NoError(err)

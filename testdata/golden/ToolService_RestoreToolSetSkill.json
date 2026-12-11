@@ -1,0 +1,17 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "POST",
+        "path": "/v1/workspaces/sample/tool_sets/sample/skills/sample:restore",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"info\":{\"contentDigest\":\"sample\",\"signature\":\"sample\",\"sizeBytes\":\"sample\",\"toolSet\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"}},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"description\":\"sample\",\"resources\":[{\"digest\":\"sample\",\"uri\":\"sample\"}],\"uri\":\"sample\"},\"state\":\"STATE_AVAILABLE\"}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

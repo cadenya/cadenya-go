@@ -1,0 +1,17 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/objectives/sample/skills/sample",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"content\":\"sample\",\"info\":{},\"metadata\":{\"id\":\"sample\"},\"snapshot\":{\"agentSkill\":{\"agentSkill\":{\"id\":\"sample\"}},\"contentDigest\":\"sample\",\"description\":\"sample\",\"execution\":\"SKILL_EXECUTION_INLINE\",\"key\":\"sample\",\"sizeBytes\":\"sample\",\"type\":\"agentSkill\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

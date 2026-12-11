@@ -324,6 +324,34 @@ Resume a schedule
 client.Agents().Schedules().Resume(ctx context.Context, agentID string, id string, params *AgentScheduleResumeParams, opts ...RequestOption) (*AgentSchedule, error)
 ```
 
+## agents.skills
+
+List skills
+
+```go
+client.Agents().Skills().List(ctx context.Context, agentID string, params *AgentSkillListParams, opts ...RequestOption) (*Page[AgentSkill], error)
+```
+Create a new skill
+
+```go
+client.Agents().Skills().Create(ctx context.Context, agentID string, params *AgentSkillCreateParams, opts ...RequestOption) (*AgentSkillDetail, error)
+```
+Get a skill by ID
+
+```go
+client.Agents().Skills().Retrieve(ctx context.Context, agentID string, id string, params *AgentSkillRetrieveParams, opts ...RequestOption) (*AgentSkillDetail, error)
+```
+Delete a skill
+
+```go
+client.Agents().Skills().Delete(ctx context.Context, agentID string, id string, params *AgentSkillDeleteParams, opts ...RequestOption) error
+```
+Update a skill
+
+```go
+client.Agents().Skills().Update(ctx context.Context, agentID string, id string, params *AgentSkillUpdateParams, opts ...RequestOption) (*AgentSkillDetail, error)
+```
+
 ## agents.variations
 
 List variations
@@ -356,25 +384,25 @@ Add an assignment to a variation
 ```go
 client.Agents().Variations().AddAssignment(ctx context.Context, agentID string, variationID string, params *AgentVariationAddAssignmentParams, opts ...RequestOption) (*AgentVariation, error)
 ```
-Attach a memory layer to a variation
+Assign a skill to a variation
 
 ```go
-client.Agents().Variations().AddMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationAddMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error)
+client.Agents().Variations().AddSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationAddSkillParams, opts ...RequestOption) (*AgentVariation, error)
 ```
 Remove an assignment from a variation
 
 ```go
 client.Agents().Variations().RemoveAssignment(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveAssignmentParams, opts ...RequestOption) (*AgentVariation, error)
 ```
-Remove a memory layer assignment from a variation
+Remove a skill assignment from a variation
 
 ```go
-client.Agents().Variations().RemoveMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error)
+client.Agents().Variations().RemoveSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveSkillParams, opts ...RequestOption) (*AgentVariation, error)
 ```
-Update a variation's memory layer assignment
+Update a variation's skill assignment
 
 ```go
-client.Agents().Variations().UpdateMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationUpdateMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error)
+client.Agents().Variations().UpdateSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationUpdateSkillParams, opts ...RequestOption) (*AgentVariation, error)
 ```
 
 ## ai_provider_keys
@@ -570,6 +598,16 @@ Remove a queued action
 
 ```go
 client.Objectives().RemoveQueuedAction(ctx context.Context, objectiveID string, params *ObjectiveRemoveQueuedActionParams, opts ...RequestOption) (*ObjectiveQueuedAction, error)
+```
+List objective skills
+
+```go
+client.Objectives().ListSkills(ctx context.Context, objectiveID string, params *ObjectiveListSkillsParams, opts ...RequestOption) (*Page[ObjectiveSkill], error)
+```
+Get an objective skill
+
+```go
+client.Objectives().RetrieveSkill(ctx context.Context, objectiveID string, skillID string, params *ObjectiveRetrieveSkillParams, opts ...RequestOption) (*ObjectiveSkillDetail, error)
 ```
 List objective tool calls
 
@@ -774,6 +812,26 @@ client.ToolSets().Secrets().Update(ctx context.Context, toolSetID string, id str
 
 ## tool_sets.tools
 
+List a tool set's skills
+
+```go
+client.ToolSets().Tools().ListSetSkills(ctx context.Context, params *ToolListSetSkillsParams, opts ...RequestOption) (*Page[ToolSetSkill], error)
+```
+Get a tool set's skill
+
+```go
+client.ToolSets().Tools().RetrieveSetSkill(ctx context.Context, id string, params *ToolRetrieveSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error)
+```
+Omit a tool set's skill
+
+```go
+client.ToolSets().Tools().OmitSetSkill(ctx context.Context, id string, params *ToolOmitSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error)
+```
+Restore a tool set's skill
+
+```go
+client.ToolSets().Tools().RestoreSetSkill(ctx context.Context, id string, params *ToolRestoreSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error)
+```
 List tools
 
 ```go

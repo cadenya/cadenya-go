@@ -17,6 +17,118 @@ func TestToolsSuite(t *testing.T) {
 	suite.Run(t, new(ToolsSuite))
 }
 
+func (s *ToolsSuite) TestListSetSkills() {
+	g := loadGolden(s.T(), "ToolService_ListToolSetSkills")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	page, err := client.ToolSets().Tools().ListSetSkills(ctx, (&cadenya.ToolListSetSkillsBuilder{}).
+		WorkspaceID("sample").
+		ToolSetID("sample").
+		Limit(1).
+		Cursor("sample").
+		Query("sample").
+		States(cadenya.ToolServiceListToolSetSkillsStates("STATE_AVAILABLE")).
+		SortOrder("sample").
+		ToParams())
+	s.Require().NoError(err)
+	items, err := page.All(ctx)
+	s.Require().NoError(err)
+	s.Require().Len(items, 2)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/tool_sets/sample/skills", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.ToolSets().Tools().ListSetSkills(ctx, (&cadenya.ToolListSetSkillsBuilder{}).
+			ToolSetID("sample").
+			Limit(1).
+			Cursor("sample").
+			Query("sample").
+			States(cadenya.ToolServiceListToolSetSkillsStates("STATE_AVAILABLE")).
+			SortOrder("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ToolsSuite) TestRetrieveSetSkill() {
+	g := loadGolden(s.T(), "ToolService_GetToolSetSkill")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.ToolSets().Tools().RetrieveSetSkill(ctx, "sample", (&cadenya.ToolRetrieveSetSkillBuilder{}).
+		WorkspaceID("sample").
+		ToolSetID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/tool_sets/sample/skills/sample", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.ToolSets().Tools().RetrieveSetSkill(ctx, "sample", (&cadenya.ToolRetrieveSetSkillBuilder{}).
+			ToolSetID("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ToolsSuite) TestOmitSetSkill() {
+	g := loadGolden(s.T(), "ToolService_OmitToolSetSkill")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.ToolSets().Tools().OmitSetSkill(ctx, "sample", (&cadenya.ToolOmitSetSkillBuilder{}).
+		WorkspaceID("sample").
+		ToolSetID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/tool_sets/sample/skills/sample:omit", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.ToolSets().Tools().OmitSetSkill(ctx, "sample", (&cadenya.ToolOmitSetSkillBuilder{}).
+			ToolSetID("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ToolsSuite) TestRestoreSetSkill() {
+	g := loadGolden(s.T(), "ToolService_RestoreToolSetSkill")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.ToolSets().Tools().RestoreSetSkill(ctx, "sample", (&cadenya.ToolRestoreSetSkillBuilder{}).
+		WorkspaceID("sample").
+		ToolSetID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/tool_sets/sample/skills/sample:restore", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.ToolSets().Tools().RestoreSetSkill(ctx, "sample", (&cadenya.ToolRestoreSetSkillBuilder{}).
+			ToolSetID("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
 func (s *ToolsSuite) TestList() {
 	g := loadGolden(s.T(), "ToolService_ListTools")
 	server, served := goldenServer(s.T(), g)

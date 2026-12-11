@@ -115,21 +115,22 @@ func (b *ObjectiveListBuilder) ToParams() *ObjectiveListParams {
 }
 
 type ObjectiveCreateParams struct {
-	WorkspaceID          *string                         `json:"workspaceId,omitempty"`
-	AgentID              string                          `json:"agentId"`
-	VariationID          *string                         `json:"variationId,omitempty"`
-	Metadata             *CreateOperationMetadata        `json:"metadata,omitempty"`
-	SystemPromptData     map[string]any                  `json:"systemPromptData,omitempty"`
-	FirstUserMessage     *string                         `json:"firstUserMessage,omitempty"`
-	Secrets              []CreateObjectiveRequest_Secret `json:"secrets,omitempty"`
-	MemoryCascade        []MemoryReference               `json:"memoryCascade,omitempty"`
-	FirstUserMessageData map[string]any                  `json:"firstUserMessageData,omitempty"`
-	EpisodicMemory       *ObjectiveEpisodicConfigParam   `json:"episodicMemory,omitempty"`
-	Tenant               *TenantAssertion                `json:"tenant,omitempty"`
-	Subject              *SubjectAssertion               `json:"subject,omitempty"`
-	PinnedParameters     map[string]string               `json:"pinnedParameters,omitempty"`
-	ClientTools          *ClientTools                    `json:"clientTools,omitempty"`
-	SystemPrompt         *string                         `json:"systemPrompt,omitempty"`
+	WorkspaceID          *string                                     `json:"workspaceId,omitempty"`
+	AgentID              string                                      `json:"agentId"`
+	VariationID          *string                                     `json:"variationId,omitempty"`
+	Metadata             *CreateOperationMetadata                    `json:"metadata,omitempty"`
+	SystemPromptData     map[string]any                              `json:"systemPromptData,omitempty"`
+	FirstUserMessage     *string                                     `json:"firstUserMessage,omitempty"`
+	Secrets              []CreateObjectiveRequest_Secret             `json:"secrets,omitempty"`
+	MemoryCascade        []MemoryReference                           `json:"memoryCascade,omitempty"`
+	FirstUserMessageData map[string]any                              `json:"firstUserMessageData,omitempty"`
+	EpisodicMemory       *ObjectiveEpisodicConfigParam               `json:"episodicMemory,omitempty"`
+	Tenant               *TenantAssertion                            `json:"tenant,omitempty"`
+	Subject              *SubjectAssertion                           `json:"subject,omitempty"`
+	PinnedParameters     map[string]string                           `json:"pinnedParameters,omitempty"`
+	ClientTools          *ClientTools                                `json:"clientTools,omitempty"`
+	SystemPrompt         *string                                     `json:"systemPrompt,omitempty"`
+	SubAgentInheritance  *CreateObjectiveRequestSubAgentInheritance2 `json:"subAgentInheritance,omitempty"`
 }
 
 // ObjectiveCreateBuilder builds a ObjectiveCreateParams fluently.
@@ -209,6 +210,11 @@ func (b *ObjectiveCreateBuilder) ClientTools(v *ClientTools) *ObjectiveCreateBui
 
 func (b *ObjectiveCreateBuilder) SystemPrompt(v string) *ObjectiveCreateBuilder {
 	b.params.SystemPrompt = &v
+	return b
+}
+
+func (b *ObjectiveCreateBuilder) SubAgentInheritance(v CreateObjectiveRequestSubAgentInheritance2) *ObjectiveCreateBuilder {
+	b.params.SubAgentInheritance = &v
 	return b
 }
 
@@ -632,6 +638,58 @@ func (b *ObjectiveRemoveQueuedActionBuilder) ToParams() *ObjectiveRemoveQueuedAc
 	return &p
 }
 
+type ObjectiveListSkillsParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	Limit       *int32  `json:"limit,omitempty"`
+	Cursor      *string `json:"cursor,omitempty"`
+}
+
+// ObjectiveListSkillsBuilder builds a ObjectiveListSkillsParams fluently.
+type ObjectiveListSkillsBuilder struct {
+	params ObjectiveListSkillsParams
+}
+
+func (b *ObjectiveListSkillsBuilder) WorkspaceID(v string) *ObjectiveListSkillsBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ObjectiveListSkillsBuilder) Limit(v int32) *ObjectiveListSkillsBuilder {
+	b.params.Limit = &v
+	return b
+}
+
+func (b *ObjectiveListSkillsBuilder) Cursor(v string) *ObjectiveListSkillsBuilder {
+	b.params.Cursor = &v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ObjectiveListSkillsBuilder) ToParams() *ObjectiveListSkillsParams {
+	p := b.params
+	return &p
+}
+
+type ObjectiveRetrieveSkillParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+}
+
+// ObjectiveRetrieveSkillBuilder builds a ObjectiveRetrieveSkillParams fluently.
+type ObjectiveRetrieveSkillBuilder struct {
+	params ObjectiveRetrieveSkillParams
+}
+
+func (b *ObjectiveRetrieveSkillBuilder) WorkspaceID(v string) *ObjectiveRetrieveSkillBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ObjectiveRetrieveSkillBuilder) ToParams() *ObjectiveRetrieveSkillParams {
+	p := b.params
+	return &p
+}
+
 type ObjectiveListToolCallsParams struct {
 	WorkspaceID     *string                                                `json:"workspaceId,omitempty"`
 	Limit           *int32                                                 `json:"limit,omitempty"`
@@ -917,22 +975,23 @@ func (b *ObjectiveInterruptBuilder) ToParams() *ObjectiveInterruptParams {
 }
 
 type ObjectiveCreateAndStreamParams struct {
-	WorkspaceID          *string                                   `json:"workspaceId,omitempty"`
-	AgentID              string                                    `json:"agentId"`
-	VariationID          *string                                   `json:"variationId,omitempty"`
-	Metadata             *CreateAndStreamObjectiveRequest_Metadata `json:"metadata"`
-	SystemPromptData     map[string]any                            `json:"systemPromptData,omitempty"`
-	FirstUserMessage     *string                                   `json:"firstUserMessage,omitempty"`
-	Secrets              []CreateObjectiveRequest_Secret           `json:"secrets,omitempty"`
-	MemoryCascade        []MemoryReference                         `json:"memoryCascade,omitempty"`
-	FirstUserMessageData map[string]any                            `json:"firstUserMessageData,omitempty"`
-	EpisodicMemory       *ObjectiveEpisodicConfigParam             `json:"episodicMemory,omitempty"`
-	Tenant               *TenantAssertion                          `json:"tenant,omitempty"`
-	Subject              *SubjectAssertion                         `json:"subject,omitempty"`
-	PinnedParameters     map[string]string                         `json:"pinnedParameters,omitempty"`
-	ClientTools          *ClientTools                              `json:"clientTools,omitempty"`
-	SystemPrompt         *string                                   `json:"systemPrompt,omitempty"`
-	IncludeDeltas        *bool                                     `json:"includeDeltas,omitempty"`
+	WorkspaceID          *string                                              `json:"workspaceId,omitempty"`
+	AgentID              string                                               `json:"agentId"`
+	VariationID          *string                                              `json:"variationId,omitempty"`
+	Metadata             *CreateAndStreamObjectiveRequest_Metadata            `json:"metadata"`
+	SystemPromptData     map[string]any                                       `json:"systemPromptData,omitempty"`
+	FirstUserMessage     *string                                              `json:"firstUserMessage,omitempty"`
+	Secrets              []CreateObjectiveRequest_Secret                      `json:"secrets,omitempty"`
+	MemoryCascade        []MemoryReference                                    `json:"memoryCascade,omitempty"`
+	FirstUserMessageData map[string]any                                       `json:"firstUserMessageData,omitempty"`
+	EpisodicMemory       *ObjectiveEpisodicConfigParam                        `json:"episodicMemory,omitempty"`
+	Tenant               *TenantAssertion                                     `json:"tenant,omitempty"`
+	Subject              *SubjectAssertion                                    `json:"subject,omitempty"`
+	PinnedParameters     map[string]string                                    `json:"pinnedParameters,omitempty"`
+	ClientTools          *ClientTools                                         `json:"clientTools,omitempty"`
+	SystemPrompt         *string                                              `json:"systemPrompt,omitempty"`
+	SubAgentInheritance  *CreateAndStreamObjectiveRequestSubAgentInheritance2 `json:"subAgentInheritance,omitempty"`
+	IncludeDeltas        *bool                                                `json:"includeDeltas,omitempty"`
 }
 
 // ObjectiveCreateAndStreamBuilder builds a ObjectiveCreateAndStreamParams fluently.
@@ -1015,6 +1074,11 @@ func (b *ObjectiveCreateAndStreamBuilder) SystemPrompt(v string) *ObjectiveCreat
 	return b
 }
 
+func (b *ObjectiveCreateAndStreamBuilder) SubAgentInheritance(v CreateAndStreamObjectiveRequestSubAgentInheritance2) *ObjectiveCreateAndStreamBuilder {
+	b.params.SubAgentInheritance = &v
+	return b
+}
+
 func (b *ObjectiveCreateAndStreamBuilder) IncludeDeltas(v bool) *ObjectiveCreateAndStreamBuilder {
 	b.params.IncludeDeltas = &v
 	return b
@@ -1056,6 +1120,10 @@ type ObjectiveResources interface {
 	ListQueuedActions(ctx context.Context, objectiveID string, params *ObjectiveListQueuedActionsParams, opts ...RequestOption) (*Page[ObjectiveQueuedAction], error)
 	// Remove a queued action
 	RemoveQueuedAction(ctx context.Context, objectiveID string, params *ObjectiveRemoveQueuedActionParams, opts ...RequestOption) (*ObjectiveQueuedAction, error)
+	// List objective skills
+	ListSkills(ctx context.Context, objectiveID string, params *ObjectiveListSkillsParams, opts ...RequestOption) (*Page[ObjectiveSkill], error)
+	// Get an objective skill
+	RetrieveSkill(ctx context.Context, objectiveID string, skillID string, params *ObjectiveRetrieveSkillParams, opts ...RequestOption) (*ObjectiveSkillDetail, error)
 	// List objective tool calls
 	ListToolCalls(ctx context.Context, objectiveID string, params *ObjectiveListToolCallsParams, opts ...RequestOption) (*Page[ObjectiveToolCall], error)
 	// Get an objective tool call by ID
@@ -1210,6 +1278,9 @@ func (s *objectivesService) Create(ctx context.Context, params *ObjectiveCreateP
 	}
 	if params.SystemPrompt != nil {
 		body["systemPrompt"] = params.SystemPrompt
+	}
+	if params.SubAgentInheritance != nil {
+		body["subAgentInheritance"] = params.SubAgentInheritance
 	}
 	var out Objective
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
@@ -1666,6 +1737,75 @@ func (s *objectivesService) RemoveQueuedAction(ctx context.Context, objectiveID 
 	return &out, nil
 }
 
+func (s *objectivesService) ListSkills(ctx context.Context, objectiveID string, params *ObjectiveListSkillsParams, opts ...RequestOption) (*Page[ObjectiveSkill], error) {
+	if params == nil {
+		params = &ObjectiveListSkillsParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segObjectiveID, err := pathSegment("objectiveId", objectiveID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/skills", segWorkspaceID, segObjectiveID)
+	q := url.Values{}
+	if params.Limit != nil {
+		q.Set("limit", strconv.FormatInt(int64(*params.Limit), 10))
+	}
+	if params.Cursor != nil {
+		q.Set("cursor", (*params.Cursor))
+	}
+	var out ListObjectiveSkillsResponse
+	if err := s.core.do(ctx, "GET", path, q, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	nextCursor := ""
+	if out.Pagination != nil {
+		nextCursor = out.Pagination.NextCursor
+	}
+	base := *params
+	fetch := func(ctx context.Context, cursor string) (*Page[ObjectiveSkill], error) {
+		p := base
+		p.Cursor = &cursor
+		return s.ListSkills(ctx, objectiveID, &p, opts...)
+	}
+	return newPage(out.Items, nextCursor, fetch), nil
+}
+
+func (s *objectivesService) RetrieveSkill(ctx context.Context, objectiveID string, skillID string, params *ObjectiveRetrieveSkillParams, opts ...RequestOption) (*ObjectiveSkillDetail, error) {
+	if params == nil {
+		params = &ObjectiveRetrieveSkillParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segObjectiveID, err := pathSegment("objectiveId", objectiveID)
+	if err != nil {
+		return nil, err
+	}
+	segSkillID, err := pathSegment("skillId", skillID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/skills/%s", segWorkspaceID, segObjectiveID, segSkillID)
+	var out ObjectiveSkillDetail
+	if err := s.core.do(ctx, "GET", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (s *objectivesService) ListToolCalls(ctx context.Context, objectiveID string, params *ObjectiveListToolCallsParams, opts ...RequestOption) (*Page[ObjectiveToolCall], error) {
 	if params == nil {
 		params = &ObjectiveListToolCallsParams{}
@@ -2042,6 +2182,9 @@ func (s *objectivesService) CreateAndStream(ctx context.Context, params *Objecti
 	}
 	if params.SystemPrompt != nil {
 		body["systemPrompt"] = params.SystemPrompt
+	}
+	if params.SubAgentInheritance != nil {
+		body["subAgentInheritance"] = params.SubAgentInheritance
 	}
 	if params.IncludeDeltas != nil {
 		body["includeDeltas"] = params.IncludeDeltas

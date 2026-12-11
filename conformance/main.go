@@ -380,6 +380,35 @@ func main() {
 		_, err := client.Agents().Schedules().Resume(ctx, "sample", "sample", decode[sdk.AgentScheduleResumeParams](`{"workspaceId":"sample"}`))
 		return err
 	})
+	run("AgentSkillService_ListAgentSkills", func() error {
+		page, err := client.Agents().Skills().List(ctx, "sample", decode[sdk.AgentSkillListParams](`{"cursor":"sample","key":"sample","labels":"sample","limit":1,"query":"sample","sortOrder":"sample","workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("AgentSkillService_CreateAgentSkill", func() error {
+		_, err := client.Agents().Skills().Create(ctx, "sample", decode[sdk.AgentSkillCreateParams](`{"content":"sample","metadata":{"name":"sample"},"spec":{"description":"sample","key":"sample"},"workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentSkillService_GetAgentSkill", func() error {
+		_, err := client.Agents().Skills().Retrieve(ctx, "sample", "sample", decode[sdk.AgentSkillRetrieveParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentSkillService_DeleteAgentSkill", func() error {
+		return client.Agents().Skills().Delete(ctx, "sample", "sample", decode[sdk.AgentSkillDeleteParams](`{"workspaceId":"sample"}`))
+	})
+	run("AgentSkillService_UpdateAgentSkill", func() error {
+		_, err := client.Agents().Skills().Update(ctx, "sample", "sample", decode[sdk.AgentSkillUpdateParams](`{"content":"sample","metadata":{"name":"sample"},"spec":{"description":"sample","key":"sample"},"updateMask":"sample","workspaceId":"sample"}`))
+		return err
+	})
 	run("AgentVariationService_ListAgentVariations", func() error {
 		page, err := client.Agents().Variations().List(ctx, "sample", decode[sdk.AgentVariationListParams](`{"cursor":"sample","includeInfo":true,"labels":"sample","limit":1,"sortOrder":"sample","workspaceId":"sample"}`))
 		if err != nil {
@@ -413,20 +442,20 @@ func main() {
 		_, err := client.Agents().Variations().AddAssignment(ctx, "sample", "sample", decode[sdk.AgentVariationAddAssignmentParams](`{"body":{"toolId":"sample","type":"toolId"},"workspaceId":"sample"}`))
 		return err
 	})
-	run("AgentVariationService_AddAgentVariationMemoryLayer", func() error {
-		_, err := client.Agents().Variations().AddMemoryLayer(ctx, "sample", "sample", decode[sdk.AgentVariationAddMemoryLayerParams](`{"memoryLayerId":"sample","position":1,"workspaceId":"sample"}`))
+	run("AgentVariationService_AddAgentVariationSkill", func() error {
+		_, err := client.Agents().Variations().AddSkill(ctx, "sample", "sample", decode[sdk.AgentVariationAddSkillParams](`{"execution":"SKILL_EXECUTION_INLINE","skillId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("AgentVariationService_RemoveAgentVariationAssignment", func() error {
 		_, err := client.Agents().Variations().RemoveAssignment(ctx, "sample", "sample", decode[sdk.AgentVariationRemoveAssignmentParams](`{"body":{"toolId":"sample","type":"toolId"},"workspaceId":"sample"}`))
 		return err
 	})
-	run("AgentVariationService_RemoveAgentVariationMemoryLayer", func() error {
-		_, err := client.Agents().Variations().RemoveMemoryLayer(ctx, "sample", "sample", decode[sdk.AgentVariationRemoveMemoryLayerParams](`{"memoryLayerId":"sample","workspaceId":"sample"}`))
+	run("AgentVariationService_RemoveAgentVariationSkill", func() error {
+		_, err := client.Agents().Variations().RemoveSkill(ctx, "sample", "sample", decode[sdk.AgentVariationRemoveSkillParams](`{"skillId":"sample","workspaceId":"sample"}`))
 		return err
 	})
-	run("AgentVariationService_UpdateAgentVariationMemoryLayer", func() error {
-		_, err := client.Agents().Variations().UpdateMemoryLayer(ctx, "sample", "sample", decode[sdk.AgentVariationUpdateMemoryLayerParams](`{"memoryLayerId":"sample","position":1,"workspaceId":"sample"}`))
+	run("AgentVariationService_UpdateAgentVariationSkill", func() error {
+		_, err := client.Agents().Variations().UpdateSkill(ctx, "sample", "sample", decode[sdk.AgentVariationUpdateSkillParams](`{"execution":"SKILL_EXECUTION_INLINE","skillId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("AIProviderKeyService_ListAIProviderKeys", func() error {
@@ -496,7 +525,7 @@ func main() {
 		return client.Models().SwapOnVariations(ctx, decode[sdk.ModelSwapOnVariationsParams](`{"modelSwaps":[{}],"workspaceId":"sample"}`))
 	})
 	run("MemoryService_ListMemoryLayers", func() error {
-		page, err := client.MemoryLayers().List(ctx, decode[sdk.MemoryLayerListParams](`{"agentId":"sample","cursor":"sample","episodicKeyPrefix":"sample","includeInfo":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","sortOrder":"sample","subjectId":"sample","tenantId":"sample","type":"MEMORY_LAYER_TYPE_EPISODIC","workspaceId":"sample"}`))
+		page, err := client.MemoryLayers().List(ctx, decode[sdk.MemoryLayerListParams](`{"agentId":"sample","cursor":"sample","episodicKeyPrefix":"sample","includeInfo":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","sortOrder":"sample","subjectId":"sample","tenantId":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -510,7 +539,7 @@ func main() {
 		return nil
 	})
 	run("MemoryService_CreateMemoryLayer", func() error {
-		_, err := client.MemoryLayers().Create(ctx, decode[sdk.MemoryLayerCreateParams](`{"metadata":{"name":"sample"},"spec":{"type":"MEMORY_LAYER_TYPE_EPISODIC"},"subject":{"id":"sample"},"tenant":{"id":"sample"},"workspaceId":"sample"}`))
+		_, err := client.MemoryLayers().Create(ctx, decode[sdk.MemoryLayerCreateParams](`{"metadata":{"name":"sample"},"spec":{"agentId":"sample","episodicKey":"sample"},"subject":{"id":"sample"},"tenant":{"id":"sample"},"workspaceId":"sample"}`))
 		return err
 	})
 	run("MemoryService_GetMemoryLayer", func() error {
@@ -521,7 +550,7 @@ func main() {
 		return client.MemoryLayers().Delete(ctx, "sample", decode[sdk.MemoryLayerDeleteParams](`{"workspaceId":"sample"}`))
 	})
 	run("MemoryService_UpdateMemoryLayer", func() error {
-		_, err := client.MemoryLayers().Update(ctx, "sample", decode[sdk.MemoryLayerUpdateParams](`{"metadata":{"name":"sample"},"spec":{"type":"MEMORY_LAYER_TYPE_EPISODIC"},"updateMask":"sample","workspaceId":"sample"}`))
+		_, err := client.MemoryLayers().Update(ctx, "sample", decode[sdk.MemoryLayerUpdateParams](`{"metadata":{"name":"sample"},"spec":{"agentId":"sample","episodicKey":"sample"},"updateMask":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("MemoryService_ListMemoryEntries", func() error {
@@ -568,7 +597,7 @@ func main() {
 		return nil
 	})
 	run("ObjectiveService_CreateObjective", func() error {
-		_, err := client.Objectives().Create(ctx, decode[sdk.ObjectiveCreateParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{},"pinnedParameters":{},"secrets":[{}],"subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"variationId":"sample","workspaceId":"sample"}`))
+		_, err := client.Objectives().Create(ctx, decode[sdk.ObjectiveCreateParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"variationId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("ObjectiveService_GetObjective", func() error {
@@ -682,6 +711,24 @@ func main() {
 		_, err := client.Objectives().RemoveQueuedAction(ctx, "sample", decode[sdk.ObjectiveRemoveQueuedActionParams](`{"queuedActionId":"sample","workspaceId":"sample"}`))
 		return err
 	})
+	run("ObjectiveService_ListObjectiveSkills", func() error {
+		page, err := client.Objectives().ListSkills(ctx, "sample", decode[sdk.ObjectiveListSkillsParams](`{"cursor":"sample","limit":1,"workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("ObjectiveService_GetObjectiveSkill", func() error {
+		_, err := client.Objectives().RetrieveSkill(ctx, "sample", "sample", decode[sdk.ObjectiveRetrieveSkillParams](`{"workspaceId":"sample"}`))
+		return err
+	})
 	run("ObjectiveService_ListObjectiveToolCalls", func() error {
 		page, err := client.Objectives().ListToolCalls(ctx, "sample", decode[sdk.ObjectiveListToolCallsParams](`{"cursor":"sample","executionStatus":"TOOL_CALL_EXECUTION_STATUS_PENDING","includeInfo":true,"labels":"sample","limit":1,"status":"TOOL_CALL_STATUS_AUTO_APPROVED","workspaceId":"sample"}`))
 		if err != nil {
@@ -743,7 +790,7 @@ func main() {
 		return err
 	})
 	run("ObjectiveEventStreamsService_CreateAndStreamObjective", func() error {
-		stream, err := client.Objectives().CreateAndStream(ctx, decode[sdk.ObjectiveCreateAndStreamParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"includeDeltas":true,"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{"externalId":"sample"},"pinnedParameters":{},"secrets":[{}],"subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"variationId":"sample","workspaceId":"sample"}`))
+		stream, err := client.Objectives().CreateAndStream(ctx, decode[sdk.ObjectiveCreateAndStreamParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"includeDeltas":true,"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{"externalId":"sample"},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"variationId":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -917,6 +964,32 @@ func main() {
 	})
 	run("ToolService_UpdateToolSetSecret", func() error {
 		_, err := client.ToolSets().Secrets().Update(ctx, "sample", "sample", decode[sdk.ToolSetSecretUpdateParams](`{"metadata":{"name":"sample"},"spec":{},"updateMask":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("ToolService_ListToolSetSkills", func() error {
+		page, err := client.ToolSets().Tools().ListSetSkills(ctx, decode[sdk.ToolListSetSkillsParams](`{"cursor":"sample","limit":1,"query":"sample","sortOrder":"sample","states":["STATE_AVAILABLE"],"toolSetId":"sample","workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("ToolService_GetToolSetSkill", func() error {
+		_, err := client.ToolSets().Tools().RetrieveSetSkill(ctx, "sample", decode[sdk.ToolRetrieveSetSkillParams](`{"toolSetId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("ToolService_OmitToolSetSkill", func() error {
+		_, err := client.ToolSets().Tools().OmitSetSkill(ctx, "sample", decode[sdk.ToolOmitSetSkillParams](`{"toolSetId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("ToolService_RestoreToolSetSkill", func() error {
+		_, err := client.ToolSets().Tools().RestoreSetSkill(ctx, "sample", decode[sdk.ToolRestoreSetSkillParams](`{"toolSetId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("ToolService_ListTools", func() error {

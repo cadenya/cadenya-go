@@ -430,6 +430,8 @@ type AgentResources interface {
 	Unpublish(ctx context.Context, id string, params *AgentUnpublishParams, opts ...RequestOption) (*Agent, error)
 	// Schedules returns the nested schedules resource group.
 	Schedules() AgentScheduleResources
+	// Skills returns the nested skills resource group.
+	Skills() AgentSkillResources
 	// Variations returns the nested variations resource group.
 	Variations() AgentVariationResources
 }
@@ -441,6 +443,8 @@ var _ AgentResources = (*agentsService)(nil)
 func (s *agentsService) Schedules() AgentScheduleResources {
 	return &agentSchedulesService{core: s.core}
 }
+
+func (s *agentsService) Skills() AgentSkillResources { return &agentSkillsService{core: s.core} }
 
 func (s *agentsService) Variations() AgentVariationResources {
 	return &agentVariationsService{core: s.core}
