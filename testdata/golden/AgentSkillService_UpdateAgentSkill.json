@@ -1,0 +1,27 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": {
+          "content": "sample",
+          "metadata": {
+            "name": "sample"
+          },
+          "spec": {
+            "description": "sample",
+            "key": "sample"
+          },
+          "updateMask": "sample"
+        },
+        "method": "PATCH",
+        "path": "/v1/workspaces/sample/agents/sample/skills/sample",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"content\":\"sample\",\"info\":{\"contentDigest\":\"sample\",\"sizeBytes\":\"sample\",\"variationCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"description\":\"sample\",\"key\":\"sample\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

@@ -28,7 +28,6 @@ func (s *MemoryLayersSuite) TestList() {
 		Cursor("sample").
 		Prefix("sample").
 		Query("sample").
-		Type(cadenya.MemoryServiceListMemoryLayersType("MEMORY_LAYER_TYPE_EPISODIC")).
 		AgentID("sample").
 		EpisodicKeyPrefix("sample").
 		Labels("sample").
@@ -52,7 +51,6 @@ func (s *MemoryLayersSuite) TestList() {
 			Cursor("sample").
 			Prefix("sample").
 			Query("sample").
-			Type(cadenya.MemoryServiceListMemoryLayersType("MEMORY_LAYER_TYPE_EPISODIC")).
 			AgentID("sample").
 			EpisodicKeyPrefix("sample").
 			Labels("sample").
@@ -74,7 +72,7 @@ func (s *MemoryLayersSuite) TestCreate() {
 	result, err := client.MemoryLayers().Create(ctx, (&cadenya.MemoryLayerCreateBuilder{}).
 		WorkspaceID("sample").
 		Metadata(&cadenya.CreateResourceMetadata{Name: "sample"}).
-		Spec(&cadenya.MemoryLayerSpecParam{Type: cadenya.MemoryLayerSpecType("MEMORY_LAYER_TYPE_EPISODIC")}).
+		Spec(&cadenya.MemoryLayerSpecParam{AgentID: "sample", EpisodicKey: "sample"}).
 		Tenant(&cadenya.TenantAssertion{ID: "sample"}).
 		Subject(&cadenya.SubjectAssertion{ID: "sample"}).
 		ToParams())
@@ -88,7 +86,7 @@ func (s *MemoryLayersSuite) TestCreate() {
 		ctx := context.Background()
 		_, err := client.MemoryLayers().Create(ctx, (&cadenya.MemoryLayerCreateBuilder{}).
 			Metadata(&cadenya.CreateResourceMetadata{Name: "sample"}).
-			Spec(&cadenya.MemoryLayerSpecParam{Type: cadenya.MemoryLayerSpecType("MEMORY_LAYER_TYPE_EPISODIC")}).
+			Spec(&cadenya.MemoryLayerSpecParam{AgentID: "sample", EpisodicKey: "sample"}).
 			Tenant(&cadenya.TenantAssertion{ID: "sample"}).
 			Subject(&cadenya.SubjectAssertion{ID: "sample"}).
 			ToParams())
@@ -150,7 +148,7 @@ func (s *MemoryLayersSuite) TestUpdate() {
 	result, err := client.MemoryLayers().Update(ctx, "sample", (&cadenya.MemoryLayerUpdateBuilder{}).
 		WorkspaceID("sample").
 		Metadata(&cadenya.UpdateResourceMetadata{Name: "sample"}).
-		Spec(&cadenya.MemoryLayerSpecParam{Type: cadenya.MemoryLayerSpecType("MEMORY_LAYER_TYPE_EPISODIC")}).
+		Spec(&cadenya.MemoryLayerSpecParam{AgentID: "sample", EpisodicKey: "sample"}).
 		UpdateMask("sample").
 		ToParams())
 	s.Require().NoError(err)
@@ -163,7 +161,7 @@ func (s *MemoryLayersSuite) TestUpdate() {
 		ctx := context.Background()
 		_, err := client.MemoryLayers().Update(ctx, "sample", (&cadenya.MemoryLayerUpdateBuilder{}).
 			Metadata(&cadenya.UpdateResourceMetadata{Name: "sample"}).
-			Spec(&cadenya.MemoryLayerSpecParam{Type: cadenya.MemoryLayerSpecType("MEMORY_LAYER_TYPE_EPISODIC")}).
+			Spec(&cadenya.MemoryLayerSpecParam{AgentID: "sample", EpisodicKey: "sample"}).
 			UpdateMask("sample").
 			ToParams())
 		s.Require().NoError(err)

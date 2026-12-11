@@ -1,0 +1,62 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/tool_sets/sample/skills",
+        "query": {
+          "cursor": [
+            "sample"
+          ],
+          "limit": [
+            "1"
+          ],
+          "query": [
+            "sample"
+          ],
+          "sortOrder": [
+            "sample"
+          ],
+          "states": [
+            "STATE_AVAILABLE"
+          ]
+        }
+      },
+      "response": {
+        "body": "{\"items\":[{\"info\":{\"contentDigest\":\"sample\",\"signature\":\"sample\",\"sizeBytes\":\"sample\",\"toolSet\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"}},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"description\":\"sample\",\"resources\":[{\"digest\":\"sample\",\"uri\":\"sample\"}],\"uri\":\"sample\"},\"state\":\"STATE_AVAILABLE\"}],\"pagination\":{\"nextCursor\":\"cursor_page_2\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/tool_sets/sample/skills",
+        "query": {
+          "cursor": [
+            "cursor_page_2"
+          ],
+          "limit": [
+            "1"
+          ],
+          "query": [
+            "sample"
+          ],
+          "sortOrder": [
+            "sample"
+          ],
+          "states": [
+            "STATE_AVAILABLE"
+          ]
+        }
+      },
+      "response": {
+        "body": "{\"items\":[{\"info\":{\"contentDigest\":\"sample\",\"signature\":\"sample\",\"sizeBytes\":\"sample\",\"toolSet\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"}},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"description\":\"sample\",\"resources\":[{\"digest\":\"sample\",\"uri\":\"sample\"}],\"uri\":\"sample\"},\"state\":\"STATE_AVAILABLE\"}],\"pagination\":{\"nextCursor\":\"\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

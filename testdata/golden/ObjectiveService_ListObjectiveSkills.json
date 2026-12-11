@@ -1,0 +1,44 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/objectives/sample/skills",
+        "query": {
+          "cursor": [
+            "sample"
+          ],
+          "limit": [
+            "1"
+          ]
+        }
+      },
+      "response": {
+        "body": "{\"items\":[{\"info\":{},\"metadata\":{\"id\":\"sample\"},\"snapshot\":{\"agentSkill\":{\"agentSkill\":{\"id\":\"sample\"}},\"contentDigest\":\"sample\",\"description\":\"sample\",\"execution\":\"SKILL_EXECUTION_INLINE\",\"key\":\"sample\",\"sizeBytes\":\"sample\",\"type\":\"agentSkill\"}}],\"pagination\":{\"nextCursor\":\"cursor_page_2\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/objectives/sample/skills",
+        "query": {
+          "cursor": [
+            "cursor_page_2"
+          ],
+          "limit": [
+            "1"
+          ]
+        }
+      },
+      "response": {
+        "body": "{\"items\":[{\"info\":{},\"metadata\":{\"id\":\"sample\"},\"snapshot\":{\"agentSkill\":{\"agentSkill\":{\"id\":\"sample\"}},\"contentDigest\":\"sample\",\"description\":\"sample\",\"execution\":\"SKILL_EXECUTION_INLINE\",\"key\":\"sample\",\"sizeBytes\":\"sample\",\"type\":\"agentSkill\"}}],\"pagination\":{\"nextCursor\":\"\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

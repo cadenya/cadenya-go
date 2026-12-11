@@ -9,6 +9,140 @@ import (
 	"strconv"
 )
 
+type ToolListSetSkillsParams struct {
+	WorkspaceID *string                              `json:"workspaceId,omitempty"`
+	ToolSetID   string                               `json:"toolSetId"`
+	Limit       *int32                               `json:"limit,omitempty"`
+	Cursor      *string                              `json:"cursor,omitempty"`
+	Query       *string                              `json:"query,omitempty"`
+	States      []ToolServiceListToolSetSkillsStates `json:"states,omitempty"`
+	SortOrder   *string                              `json:"sortOrder,omitempty"`
+}
+
+// ToolListSetSkillsBuilder builds a ToolListSetSkillsParams fluently.
+type ToolListSetSkillsBuilder struct {
+	params ToolListSetSkillsParams
+}
+
+func (b *ToolListSetSkillsBuilder) WorkspaceID(v string) *ToolListSetSkillsBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ToolListSetSkillsBuilder) ToolSetID(v string) *ToolListSetSkillsBuilder {
+	b.params.ToolSetID = v
+	return b
+}
+
+func (b *ToolListSetSkillsBuilder) Limit(v int32) *ToolListSetSkillsBuilder {
+	b.params.Limit = &v
+	return b
+}
+
+func (b *ToolListSetSkillsBuilder) Cursor(v string) *ToolListSetSkillsBuilder {
+	b.params.Cursor = &v
+	return b
+}
+
+func (b *ToolListSetSkillsBuilder) Query(v string) *ToolListSetSkillsBuilder {
+	b.params.Query = &v
+	return b
+}
+
+func (b *ToolListSetSkillsBuilder) States(v ...ToolServiceListToolSetSkillsStates) *ToolListSetSkillsBuilder {
+	b.params.States = v
+	return b
+}
+
+func (b *ToolListSetSkillsBuilder) SortOrder(v string) *ToolListSetSkillsBuilder {
+	b.params.SortOrder = &v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ToolListSetSkillsBuilder) ToParams() *ToolListSetSkillsParams {
+	p := b.params
+	return &p
+}
+
+type ToolRetrieveSetSkillParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	ToolSetID   string  `json:"toolSetId"`
+}
+
+// ToolRetrieveSetSkillBuilder builds a ToolRetrieveSetSkillParams fluently.
+type ToolRetrieveSetSkillBuilder struct {
+	params ToolRetrieveSetSkillParams
+}
+
+func (b *ToolRetrieveSetSkillBuilder) WorkspaceID(v string) *ToolRetrieveSetSkillBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ToolRetrieveSetSkillBuilder) ToolSetID(v string) *ToolRetrieveSetSkillBuilder {
+	b.params.ToolSetID = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ToolRetrieveSetSkillBuilder) ToParams() *ToolRetrieveSetSkillParams {
+	p := b.params
+	return &p
+}
+
+type ToolOmitSetSkillParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	ToolSetID   string  `json:"toolSetId"`
+}
+
+// ToolOmitSetSkillBuilder builds a ToolOmitSetSkillParams fluently.
+type ToolOmitSetSkillBuilder struct {
+	params ToolOmitSetSkillParams
+}
+
+func (b *ToolOmitSetSkillBuilder) WorkspaceID(v string) *ToolOmitSetSkillBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ToolOmitSetSkillBuilder) ToolSetID(v string) *ToolOmitSetSkillBuilder {
+	b.params.ToolSetID = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ToolOmitSetSkillBuilder) ToParams() *ToolOmitSetSkillParams {
+	p := b.params
+	return &p
+}
+
+type ToolRestoreSetSkillParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	ToolSetID   string  `json:"toolSetId"`
+}
+
+// ToolRestoreSetSkillBuilder builds a ToolRestoreSetSkillParams fluently.
+type ToolRestoreSetSkillBuilder struct {
+	params ToolRestoreSetSkillParams
+}
+
+func (b *ToolRestoreSetSkillBuilder) WorkspaceID(v string) *ToolRestoreSetSkillBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *ToolRestoreSetSkillBuilder) ToolSetID(v string) *ToolRestoreSetSkillBuilder {
+	b.params.ToolSetID = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ToolRestoreSetSkillBuilder) ToParams() *ToolRestoreSetSkillParams {
+	p := b.params
+	return &p
+}
+
 type ToolListParams struct {
 	WorkspaceID      *string                      `json:"workspaceId,omitempty"`
 	Limit            *int32                       `json:"limit,omitempty"`
@@ -241,6 +375,14 @@ func (b *ToolRestoreBuilder) ToParams() *ToolRestoreParams {
 
 // ToolResources is implemented by the SDK and easy to mock in tests.
 type ToolResources interface {
+	// List a tool set's skills
+	ListSetSkills(ctx context.Context, params *ToolListSetSkillsParams, opts ...RequestOption) (*Page[ToolSetSkill], error)
+	// Get a tool set's skill
+	RetrieveSetSkill(ctx context.Context, id string, params *ToolRetrieveSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error)
+	// Omit a tool set's skill
+	OmitSetSkill(ctx context.Context, id string, params *ToolOmitSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error)
+	// Restore a tool set's skill
+	RestoreSetSkill(ctx context.Context, id string, params *ToolRestoreSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error)
 	// List tools
 	List(ctx context.Context, toolSetID string, params *ToolListParams, opts ...RequestOption) (*Page[Tool], error)
 	// Create a new tool
@@ -260,6 +402,140 @@ type ToolResources interface {
 type toolsService struct{ core *core }
 
 var _ ToolResources = (*toolsService)(nil)
+
+func (s *toolsService) ListSetSkills(ctx context.Context, params *ToolListSetSkillsParams, opts ...RequestOption) (*Page[ToolSetSkill], error) {
+	if params == nil {
+		params = &ToolListSetSkillsParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segToolSetID, err := pathSegment("toolSetId", params.ToolSetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/tool_sets/%s/skills", segWorkspaceID, segToolSetID)
+	q := url.Values{}
+	if params.Limit != nil {
+		q.Set("limit", strconv.FormatInt(int64(*params.Limit), 10))
+	}
+	if params.Cursor != nil {
+		q.Set("cursor", (*params.Cursor))
+	}
+	if params.Query != nil {
+		q.Set("query", (*params.Query))
+	}
+	for _, item := range params.States {
+		q.Add("states", string(item))
+	}
+	if params.SortOrder != nil {
+		q.Set("sortOrder", (*params.SortOrder))
+	}
+	var out ListToolSetSkillsResponse
+	if err := s.core.do(ctx, "GET", path, q, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	nextCursor := ""
+	if out.Pagination != nil {
+		nextCursor = out.Pagination.NextCursor
+	}
+	base := *params
+	fetch := func(ctx context.Context, cursor string) (*Page[ToolSetSkill], error) {
+		p := base
+		p.Cursor = &cursor
+		return s.ListSetSkills(ctx, &p, opts...)
+	}
+	return newPage(out.Items, nextCursor, fetch), nil
+}
+
+func (s *toolsService) RetrieveSetSkill(ctx context.Context, id string, params *ToolRetrieveSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error) {
+	if params == nil {
+		params = &ToolRetrieveSetSkillParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segToolSetID, err := pathSegment("toolSetId", params.ToolSetID)
+	if err != nil {
+		return nil, err
+	}
+	segID, err := pathSegment("id", id)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/tool_sets/%s/skills/%s", segWorkspaceID, segToolSetID, segID)
+	var out ToolSetSkill
+	if err := s.core.do(ctx, "GET", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *toolsService) OmitSetSkill(ctx context.Context, id string, params *ToolOmitSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error) {
+	if params == nil {
+		params = &ToolOmitSetSkillParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segToolSetID, err := pathSegment("toolSetId", params.ToolSetID)
+	if err != nil {
+		return nil, err
+	}
+	segID, err := pathSegment("id", id)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/tool_sets/%s/skills/%s:omit", segWorkspaceID, segToolSetID, segID)
+	var out ToolSetSkill
+	if err := s.core.do(ctx, "POST", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *toolsService) RestoreSetSkill(ctx context.Context, id string, params *ToolRestoreSetSkillParams, opts ...RequestOption) (*ToolSetSkill, error) {
+	if params == nil {
+		params = &ToolRestoreSetSkillParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segToolSetID, err := pathSegment("toolSetId", params.ToolSetID)
+	if err != nil {
+		return nil, err
+	}
+	segID, err := pathSegment("id", id)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/tool_sets/%s/skills/%s:restore", segWorkspaceID, segToolSetID, segID)
+	var out ToolSetSkill
+	if err := s.core.do(ctx, "POST", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
 
 func (s *toolsService) List(ctx context.Context, toolSetID string, params *ToolListParams, opts ...RequestOption) (*Page[Tool], error) {
 	if params == nil {

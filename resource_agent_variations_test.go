@@ -178,27 +178,27 @@ func (s *AgentVariationsSuite) TestAddAssignment() {
 	})
 }
 
-func (s *AgentVariationsSuite) TestAddMemoryLayer() {
-	g := loadGolden(s.T(), "AgentVariationService_AddAgentVariationMemoryLayer")
+func (s *AgentVariationsSuite) TestAddSkill() {
+	g := loadGolden(s.T(), "AgentVariationService_AddAgentVariationSkill")
 	server, served := goldenServer(s.T(), g)
 	client := newTestClient(s.T(), server.URL)
 	ctx := context.Background()
-	result, err := client.Agents().Variations().AddMemoryLayer(ctx, "sample", "sample", (&cadenya.AgentVariationAddMemoryLayerBuilder{}).
+	result, err := client.Agents().Variations().AddSkill(ctx, "sample", "sample", (&cadenya.AgentVariationAddSkillBuilder{}).
 		WorkspaceID("sample").
-		MemoryLayerID("sample").
-		Position(1).
+		SkillID("sample").
+		Execution(cadenya.AddAgentVariationSkillRequestExecution2("SKILL_EXECUTION_INLINE")).
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
 	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
 
 	s.Run("workspace_id falls back to the client default", func() {
-		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample/variations/sample:addMemoryLayer", g.Interactions[0].Response)
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample/variations/sample:addSkill", g.Interactions[0].Response)
 		client := newTestClient(s.T(), server.URL)
 		ctx := context.Background()
-		_, err := client.Agents().Variations().AddMemoryLayer(ctx, "sample", "sample", (&cadenya.AgentVariationAddMemoryLayerBuilder{}).
-			MemoryLayerID("sample").
-			Position(1).
+		_, err := client.Agents().Variations().AddSkill(ctx, "sample", "sample", (&cadenya.AgentVariationAddSkillBuilder{}).
+			SkillID("sample").
+			Execution(cadenya.AddAgentVariationSkillRequestExecution2("SKILL_EXECUTION_INLINE")).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -230,52 +230,52 @@ func (s *AgentVariationsSuite) TestRemoveAssignment() {
 	})
 }
 
-func (s *AgentVariationsSuite) TestRemoveMemoryLayer() {
-	g := loadGolden(s.T(), "AgentVariationService_RemoveAgentVariationMemoryLayer")
+func (s *AgentVariationsSuite) TestRemoveSkill() {
+	g := loadGolden(s.T(), "AgentVariationService_RemoveAgentVariationSkill")
 	server, served := goldenServer(s.T(), g)
 	client := newTestClient(s.T(), server.URL)
 	ctx := context.Background()
-	result, err := client.Agents().Variations().RemoveMemoryLayer(ctx, "sample", "sample", (&cadenya.AgentVariationRemoveMemoryLayerBuilder{}).
+	result, err := client.Agents().Variations().RemoveSkill(ctx, "sample", "sample", (&cadenya.AgentVariationRemoveSkillBuilder{}).
 		WorkspaceID("sample").
-		MemoryLayerID("sample").
+		SkillID("sample").
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
 	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
 
 	s.Run("workspace_id falls back to the client default", func() {
-		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample/variations/sample:removeMemoryLayer", g.Interactions[0].Response)
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample/variations/sample:removeSkill", g.Interactions[0].Response)
 		client := newTestClient(s.T(), server.URL)
 		ctx := context.Background()
-		_, err := client.Agents().Variations().RemoveMemoryLayer(ctx, "sample", "sample", (&cadenya.AgentVariationRemoveMemoryLayerBuilder{}).
-			MemoryLayerID("sample").
+		_, err := client.Agents().Variations().RemoveSkill(ctx, "sample", "sample", (&cadenya.AgentVariationRemoveSkillBuilder{}).
+			SkillID("sample").
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
 	})
 }
 
-func (s *AgentVariationsSuite) TestUpdateMemoryLayer() {
-	g := loadGolden(s.T(), "AgentVariationService_UpdateAgentVariationMemoryLayer")
+func (s *AgentVariationsSuite) TestUpdateSkill() {
+	g := loadGolden(s.T(), "AgentVariationService_UpdateAgentVariationSkill")
 	server, served := goldenServer(s.T(), g)
 	client := newTestClient(s.T(), server.URL)
 	ctx := context.Background()
-	result, err := client.Agents().Variations().UpdateMemoryLayer(ctx, "sample", "sample", (&cadenya.AgentVariationUpdateMemoryLayerBuilder{}).
+	result, err := client.Agents().Variations().UpdateSkill(ctx, "sample", "sample", (&cadenya.AgentVariationUpdateSkillBuilder{}).
 		WorkspaceID("sample").
-		MemoryLayerID("sample").
-		Position(1).
+		SkillID("sample").
+		Execution(cadenya.UpdateAgentVariationSkillRequestExecution2("SKILL_EXECUTION_INLINE")).
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
 	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
 
 	s.Run("workspace_id falls back to the client default", func() {
-		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample/variations/sample:updateMemoryLayer", g.Interactions[0].Response)
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample/variations/sample:updateSkill", g.Interactions[0].Response)
 		client := newTestClient(s.T(), server.URL)
 		ctx := context.Background()
-		_, err := client.Agents().Variations().UpdateMemoryLayer(ctx, "sample", "sample", (&cadenya.AgentVariationUpdateMemoryLayerBuilder{}).
-			MemoryLayerID("sample").
-			Position(1).
+		_, err := client.Agents().Variations().UpdateSkill(ctx, "sample", "sample", (&cadenya.AgentVariationUpdateSkillBuilder{}).
+			SkillID("sample").
+			Execution(cadenya.UpdateAgentVariationSkillRequestExecution2("SKILL_EXECUTION_INLINE")).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())

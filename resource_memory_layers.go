@@ -10,19 +10,18 @@ import (
 )
 
 type MemoryLayerListParams struct {
-	WorkspaceID       *string                            `json:"workspaceId,omitempty"`
-	Limit             *int32                             `json:"limit,omitempty"`
-	Cursor            *string                            `json:"cursor,omitempty"`
-	Prefix            *string                            `json:"prefix,omitempty"`
-	Query             *string                            `json:"query,omitempty"`
-	Type              *MemoryServiceListMemoryLayersType `json:"type,omitempty"`
-	AgentID           *string                            `json:"agentId,omitempty"`
-	EpisodicKeyPrefix *string                            `json:"episodicKeyPrefix,omitempty"`
-	Labels            *string                            `json:"labels,omitempty"`
-	TenantID          *string                            `json:"tenantId,omitempty"`
-	SubjectID         *string                            `json:"subjectId,omitempty"`
-	SortOrder         *string                            `json:"sortOrder,omitempty"`
-	IncludeInfo       *bool                              `json:"includeInfo,omitempty"`
+	WorkspaceID       *string `json:"workspaceId,omitempty"`
+	Limit             *int32  `json:"limit,omitempty"`
+	Cursor            *string `json:"cursor,omitempty"`
+	Prefix            *string `json:"prefix,omitempty"`
+	Query             *string `json:"query,omitempty"`
+	AgentID           *string `json:"agentId,omitempty"`
+	EpisodicKeyPrefix *string `json:"episodicKeyPrefix,omitempty"`
+	Labels            *string `json:"labels,omitempty"`
+	TenantID          *string `json:"tenantId,omitempty"`
+	SubjectID         *string `json:"subjectId,omitempty"`
+	SortOrder         *string `json:"sortOrder,omitempty"`
+	IncludeInfo       *bool   `json:"includeInfo,omitempty"`
 }
 
 // MemoryLayerListBuilder builds a MemoryLayerListParams fluently.
@@ -52,11 +51,6 @@ func (b *MemoryLayerListBuilder) Prefix(v string) *MemoryLayerListBuilder {
 
 func (b *MemoryLayerListBuilder) Query(v string) *MemoryLayerListBuilder {
 	b.params.Query = &v
-	return b
-}
-
-func (b *MemoryLayerListBuilder) Type(v MemoryServiceListMemoryLayersType) *MemoryLayerListBuilder {
-	b.params.Type = &v
 	return b
 }
 
@@ -272,9 +266,6 @@ func (s *memoryLayersService) List(ctx context.Context, params *MemoryLayerListP
 	}
 	if params.Query != nil {
 		q.Set("query", (*params.Query))
-	}
-	if params.Type != nil {
-		q.Set("type", string(*params.Type))
 	}
 	if params.AgentID != nil {
 		q.Set("agentId", (*params.AgentID))

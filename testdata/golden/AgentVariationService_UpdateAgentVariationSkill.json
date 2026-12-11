@@ -1,0 +1,20 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": {
+          "execution": "SKILL_EXECUTION_INLINE",
+          "skillId": "sample"
+        },
+        "method": "POST",
+        "path": "/v1/workspaces/sample/agents/sample/variations/sample:updateSkill",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"info\":{\"agentPoolCount\":1,\"assignmentMetadata\":{},\"effectiveToolCount\":1,\"feedbackCount\":1,\"score\":1.5,\"skillCount\":1,\"subAgentCount\":1,\"toolCount\":1,\"toolSetCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

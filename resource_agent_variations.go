@@ -196,34 +196,34 @@ func (b *AgentVariationAddAssignmentBuilder) ToParams() *AgentVariationAddAssign
 	return &p
 }
 
-type AgentVariationAddMemoryLayerParams struct {
-	WorkspaceID   *string `json:"workspaceId,omitempty"`
-	MemoryLayerID string  `json:"memoryLayerId"`
-	Position      *int32  `json:"position,omitempty"`
+type AgentVariationAddSkillParams struct {
+	WorkspaceID *string                                  `json:"workspaceId,omitempty"`
+	SkillID     string                                   `json:"skillId"`
+	Execution   *AddAgentVariationSkillRequestExecution2 `json:"execution,omitempty"`
 }
 
-// AgentVariationAddMemoryLayerBuilder builds a AgentVariationAddMemoryLayerParams fluently.
-type AgentVariationAddMemoryLayerBuilder struct {
-	params AgentVariationAddMemoryLayerParams
+// AgentVariationAddSkillBuilder builds a AgentVariationAddSkillParams fluently.
+type AgentVariationAddSkillBuilder struct {
+	params AgentVariationAddSkillParams
 }
 
-func (b *AgentVariationAddMemoryLayerBuilder) WorkspaceID(v string) *AgentVariationAddMemoryLayerBuilder {
+func (b *AgentVariationAddSkillBuilder) WorkspaceID(v string) *AgentVariationAddSkillBuilder {
 	b.params.WorkspaceID = &v
 	return b
 }
 
-func (b *AgentVariationAddMemoryLayerBuilder) MemoryLayerID(v string) *AgentVariationAddMemoryLayerBuilder {
-	b.params.MemoryLayerID = v
+func (b *AgentVariationAddSkillBuilder) SkillID(v string) *AgentVariationAddSkillBuilder {
+	b.params.SkillID = v
 	return b
 }
 
-func (b *AgentVariationAddMemoryLayerBuilder) Position(v int32) *AgentVariationAddMemoryLayerBuilder {
-	b.params.Position = &v
+func (b *AgentVariationAddSkillBuilder) Execution(v AddAgentVariationSkillRequestExecution2) *AgentVariationAddSkillBuilder {
+	b.params.Execution = &v
 	return b
 }
 
 // ToParams returns the built params, ready to pass to the SDK method.
-func (b *AgentVariationAddMemoryLayerBuilder) ToParams() *AgentVariationAddMemoryLayerParams {
+func (b *AgentVariationAddSkillBuilder) ToParams() *AgentVariationAddSkillParams {
 	p := b.params
 	return &p
 }
@@ -255,60 +255,60 @@ func (b *AgentVariationRemoveAssignmentBuilder) ToParams() *AgentVariationRemove
 	return &p
 }
 
-type AgentVariationRemoveMemoryLayerParams struct {
-	WorkspaceID   *string `json:"workspaceId,omitempty"`
-	MemoryLayerID string  `json:"memoryLayerId"`
+type AgentVariationRemoveSkillParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	SkillID     string  `json:"skillId"`
 }
 
-// AgentVariationRemoveMemoryLayerBuilder builds a AgentVariationRemoveMemoryLayerParams fluently.
-type AgentVariationRemoveMemoryLayerBuilder struct {
-	params AgentVariationRemoveMemoryLayerParams
+// AgentVariationRemoveSkillBuilder builds a AgentVariationRemoveSkillParams fluently.
+type AgentVariationRemoveSkillBuilder struct {
+	params AgentVariationRemoveSkillParams
 }
 
-func (b *AgentVariationRemoveMemoryLayerBuilder) WorkspaceID(v string) *AgentVariationRemoveMemoryLayerBuilder {
+func (b *AgentVariationRemoveSkillBuilder) WorkspaceID(v string) *AgentVariationRemoveSkillBuilder {
 	b.params.WorkspaceID = &v
 	return b
 }
 
-func (b *AgentVariationRemoveMemoryLayerBuilder) MemoryLayerID(v string) *AgentVariationRemoveMemoryLayerBuilder {
-	b.params.MemoryLayerID = v
+func (b *AgentVariationRemoveSkillBuilder) SkillID(v string) *AgentVariationRemoveSkillBuilder {
+	b.params.SkillID = v
 	return b
 }
 
 // ToParams returns the built params, ready to pass to the SDK method.
-func (b *AgentVariationRemoveMemoryLayerBuilder) ToParams() *AgentVariationRemoveMemoryLayerParams {
+func (b *AgentVariationRemoveSkillBuilder) ToParams() *AgentVariationRemoveSkillParams {
 	p := b.params
 	return &p
 }
 
-type AgentVariationUpdateMemoryLayerParams struct {
-	WorkspaceID   *string `json:"workspaceId,omitempty"`
-	MemoryLayerID string  `json:"memoryLayerId"`
-	Position      int32   `json:"position"`
+type AgentVariationUpdateSkillParams struct {
+	WorkspaceID *string                                    `json:"workspaceId,omitempty"`
+	SkillID     string                                     `json:"skillId"`
+	Execution   UpdateAgentVariationSkillRequestExecution2 `json:"execution"`
 }
 
-// AgentVariationUpdateMemoryLayerBuilder builds a AgentVariationUpdateMemoryLayerParams fluently.
-type AgentVariationUpdateMemoryLayerBuilder struct {
-	params AgentVariationUpdateMemoryLayerParams
+// AgentVariationUpdateSkillBuilder builds a AgentVariationUpdateSkillParams fluently.
+type AgentVariationUpdateSkillBuilder struct {
+	params AgentVariationUpdateSkillParams
 }
 
-func (b *AgentVariationUpdateMemoryLayerBuilder) WorkspaceID(v string) *AgentVariationUpdateMemoryLayerBuilder {
+func (b *AgentVariationUpdateSkillBuilder) WorkspaceID(v string) *AgentVariationUpdateSkillBuilder {
 	b.params.WorkspaceID = &v
 	return b
 }
 
-func (b *AgentVariationUpdateMemoryLayerBuilder) MemoryLayerID(v string) *AgentVariationUpdateMemoryLayerBuilder {
-	b.params.MemoryLayerID = v
+func (b *AgentVariationUpdateSkillBuilder) SkillID(v string) *AgentVariationUpdateSkillBuilder {
+	b.params.SkillID = v
 	return b
 }
 
-func (b *AgentVariationUpdateMemoryLayerBuilder) Position(v int32) *AgentVariationUpdateMemoryLayerBuilder {
-	b.params.Position = v
+func (b *AgentVariationUpdateSkillBuilder) Execution(v UpdateAgentVariationSkillRequestExecution2) *AgentVariationUpdateSkillBuilder {
+	b.params.Execution = v
 	return b
 }
 
 // ToParams returns the built params, ready to pass to the SDK method.
-func (b *AgentVariationUpdateMemoryLayerBuilder) ToParams() *AgentVariationUpdateMemoryLayerParams {
+func (b *AgentVariationUpdateSkillBuilder) ToParams() *AgentVariationUpdateSkillParams {
 	p := b.params
 	return &p
 }
@@ -327,14 +327,14 @@ type AgentVariationResources interface {
 	Update(ctx context.Context, agentID string, id string, params *AgentVariationUpdateParams, opts ...RequestOption) (*AgentVariation, error)
 	// Add an assignment to a variation
 	AddAssignment(ctx context.Context, agentID string, variationID string, params *AgentVariationAddAssignmentParams, opts ...RequestOption) (*AgentVariation, error)
-	// Attach a memory layer to a variation
-	AddMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationAddMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error)
+	// Assign a skill to a variation
+	AddSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationAddSkillParams, opts ...RequestOption) (*AgentVariation, error)
 	// Remove an assignment from a variation
 	RemoveAssignment(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveAssignmentParams, opts ...RequestOption) (*AgentVariation, error)
-	// Remove a memory layer assignment from a variation
-	RemoveMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error)
-	// Update a variation's memory layer assignment
-	UpdateMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationUpdateMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error)
+	// Remove a skill assignment from a variation
+	RemoveSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveSkillParams, opts ...RequestOption) (*AgentVariation, error)
+	// Update a variation's skill assignment
+	UpdateSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationUpdateSkillParams, opts ...RequestOption) (*AgentVariation, error)
 }
 
 type agentVariationsService struct{ core *core }
@@ -540,9 +540,9 @@ func (s *agentVariationsService) AddAssignment(ctx context.Context, agentID stri
 	return &out, nil
 }
 
-func (s *agentVariationsService) AddMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationAddMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error) {
+func (s *agentVariationsService) AddSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationAddSkillParams, opts ...RequestOption) (*AgentVariation, error) {
 	if params == nil {
-		params = &AgentVariationAddMemoryLayerParams{}
+		params = &AgentVariationAddSkillParams{}
 	}
 	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
 	if err != nil {
@@ -560,11 +560,11 @@ func (s *agentVariationsService) AddMemoryLayer(ctx context.Context, agentID str
 	if err != nil {
 		return nil, err
 	}
-	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s/variations/%s:addMemoryLayer", segWorkspaceID, segAgentID, segVariationID)
+	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s/variations/%s:addSkill", segWorkspaceID, segAgentID, segVariationID)
 	body := map[string]any{}
-	body["memoryLayerId"] = params.MemoryLayerID
-	if params.Position != nil {
-		body["position"] = params.Position
+	body["skillId"] = params.SkillID
+	if params.Execution != nil {
+		body["execution"] = params.Execution
 	}
 	var out AgentVariation
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
@@ -601,9 +601,9 @@ func (s *agentVariationsService) RemoveAssignment(ctx context.Context, agentID s
 	return &out, nil
 }
 
-func (s *agentVariationsService) RemoveMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error) {
+func (s *agentVariationsService) RemoveSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationRemoveSkillParams, opts ...RequestOption) (*AgentVariation, error) {
 	if params == nil {
-		params = &AgentVariationRemoveMemoryLayerParams{}
+		params = &AgentVariationRemoveSkillParams{}
 	}
 	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
 	if err != nil {
@@ -621,9 +621,9 @@ func (s *agentVariationsService) RemoveMemoryLayer(ctx context.Context, agentID 
 	if err != nil {
 		return nil, err
 	}
-	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s/variations/%s:removeMemoryLayer", segWorkspaceID, segAgentID, segVariationID)
+	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s/variations/%s:removeSkill", segWorkspaceID, segAgentID, segVariationID)
 	body := map[string]any{}
-	body["memoryLayerId"] = params.MemoryLayerID
+	body["skillId"] = params.SkillID
 	var out AgentVariation
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
 		return nil, err
@@ -631,9 +631,9 @@ func (s *agentVariationsService) RemoveMemoryLayer(ctx context.Context, agentID 
 	return &out, nil
 }
 
-func (s *agentVariationsService) UpdateMemoryLayer(ctx context.Context, agentID string, variationID string, params *AgentVariationUpdateMemoryLayerParams, opts ...RequestOption) (*AgentVariation, error) {
+func (s *agentVariationsService) UpdateSkill(ctx context.Context, agentID string, variationID string, params *AgentVariationUpdateSkillParams, opts ...RequestOption) (*AgentVariation, error) {
 	if params == nil {
-		params = &AgentVariationUpdateMemoryLayerParams{}
+		params = &AgentVariationUpdateSkillParams{}
 	}
 	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
 	if err != nil {
@@ -651,10 +651,10 @@ func (s *agentVariationsService) UpdateMemoryLayer(ctx context.Context, agentID 
 	if err != nil {
 		return nil, err
 	}
-	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s/variations/%s:updateMemoryLayer", segWorkspaceID, segAgentID, segVariationID)
+	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s/variations/%s:updateSkill", segWorkspaceID, segAgentID, segVariationID)
 	body := map[string]any{}
-	body["memoryLayerId"] = params.MemoryLayerID
-	body["position"] = params.Position
+	body["skillId"] = params.SkillID
+	body["execution"] = params.Execution
 	var out AgentVariation
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
 		return nil, err

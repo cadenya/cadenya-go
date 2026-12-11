@@ -8,7 +8,7 @@
         "query": {}
       },
       "response": {
-        "body": "{\"diagnostics\":{\"cachedInputTokens\":1,\"contextLengths\":{\"assistantMessages\":1,\"availableTools\":1,\"episodicMemory\":1,\"skillsMemory\":1,\"systemPrompt\":1,\"toolDefinitions\":1,\"toolResults\":1,\"userMessages\":1},\"inputTokens\":1}}",
+        "body": "{\"diagnostics\":{\"cachedInputTokens\":1,\"contextLengths\":{\"assistantMessages\":1,\"availableTools\":1,\"episodicMemory\":1,\"systemPrompt\":1,\"toolDefinitions\":1,\"toolResults\":1,\"userMessages\":1},\"inputTokens\":1}}",
         "contentType": "application/json",
         "status": 200
       }
