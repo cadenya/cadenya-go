@@ -199,6 +199,9 @@ func (c *Client) MemoryLayers() MemoryLayerResources { return &memoryLayersServi
 // Objectives returns the objectives resource group.
 func (c *Client) Objectives() ObjectiveResources { return &objectivesService{core: c.core} }
 
+// Revisions returns the revisions resource group.
+func (c *Client) Revisions() RevisionResources { return &revisionsService{core: c.core} }
+
 // ToolSearch returns the tool_search resource group.
 func (c *Client) ToolSearch() ToolSearchResources { return &toolSearchService{core: c.core} }
 

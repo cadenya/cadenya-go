@@ -1,0 +1,19 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": {
+          "validateOnly": true
+        },
+        "method": "POST",
+        "path": "/v1/workspaces/sample/revisions/sample:approve",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"info\":{\"action\":\"REVISION_ACTION_CREATE\",\"changedPaths\":[\"sample\"],\"resourceId\":\"sample\",\"resourceType\":\"sample\",\"restoreScope\":\"REVISION_RESTORE_SCOPE_NONE\",\"sizeBytes\":\"sample\"},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"snapshot\":{\"agent\":{\"info\":{\"variationCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{},\"state\":\"STATE_DRAFT\"},\"type\":\"agent\"},\"state\":\"STATE_APPLIED\"}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

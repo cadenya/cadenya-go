@@ -661,7 +661,8 @@ const (
 type AgentPool struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *AgentPoolSpec    `json:"spec"`
-	Info     *AgentPoolInfo    `json:"info,omitempty"`
+	// Details the server derives. Output only.
+	Info *AgentPoolInfo `json:"info,omitempty"`
 	// Output only. Pools are created INACTIVE. Use :activate, :deactivate,
 	//  :archive, and :unarchive to transition states. Unarchive returns INACTIVE.
 	State AgentPoolState `json:"state"`
@@ -735,7 +736,8 @@ const (
 type AgentSchedule struct {
 	Metadata *ResourceMetadata  `json:"metadata"`
 	Spec     *AgentScheduleSpec `json:"spec"`
-	Info     *AgentScheduleInfo `json:"info"`
+	// Details the server derives. Output only.
+	Info *AgentScheduleInfo `json:"info"`
 	// The current lifecycle state of the schedule. Output only. Schedules are
 	//  created STATE_ACTIVE; use the :pause, :resume, and :archive actions to
 	//  transition between states.
@@ -816,14 +818,16 @@ type AgentSkill struct {
 	//  "Refunds (canary)". It is never shown to the model.
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *AgentSkillSpec   `json:"spec"`
-	Info     *AgentSkillInfo   `json:"info"`
+	// Details the server derives. Output only.
+	Info *AgentSkillInfo `json:"info"`
 }
 
 // AgentSkillDetail is an AgentSkill with its body.
 type AgentSkillDetail struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *AgentSkillSpec   `json:"spec"`
-	Info     *AgentSkillInfo   `json:"info"`
+	// Details the server derives. Output only.
+	Info *AgentSkillInfo `json:"info"`
 	// The skill's body, as Markdown.
 	Content string `json:"content"`
 }
@@ -1145,6 +1149,16 @@ type AgentVariationSpec_ProgressiveDiscovery struct {
 	//  filter or rank anything, because tool_search matches names exactly rather
 	//  than searching.
 	Hints []string `json:"hints,omitempty"`
+}
+
+type ApproveRevisionRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// ID of the proposed revision to approve.
+	ID *string `json:"id,omitempty"`
+	// Check whether the approval would succeed without changing anything. The
+	//  response describes the revision that would be recorded; it is not stored.
+	ValidateOnly *bool `json:"validateOnly,omitempty"`
 }
 
 type ApproveToolCallRequest struct {
@@ -2170,6 +2184,23 @@ type CreateResourceMetadata struct {
 	Labels map[string]string `json:"labels,omitempty"`
 }
 
+type CreateRevisionRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// ID of the resource the change is proposed for.
+	ResourceID string `json:"resourceId"`
+	// ID of the resource's parent, for a nested resource: the agent of an
+	//  agent variation or skill, the tool set of a tool, the memory layer of an
+	//  entry.
+	ParentID *string `json:"parentId,omitempty"`
+	// What the proposal changes and why, for whoever decides on it.
+	Description *string `json:"description,omitempty"`
+	// The resource as the author wants it to be. The member that is set names
+	//  the kind of resource. Its name, external ID, labels and spec are what an
+	//  approval writes; its ID, timestamps and lifecycle state are ignored.
+	Snapshot *RevisionSnapshot `json:"snapshot"`
+}
+
 type CreateToolRequest struct {
 	// Workspace ID.
 	WorkspaceID *string `json:"workspaceId,omitempty"`
@@ -2517,6 +2548,12 @@ type ListProfilesResponse struct {
 	Pagination *PageModel `json:"pagination,omitempty"`
 }
 
+type ListRevisionsResponse struct {
+	// Revisions without their snapshots.
+	Items      []Revision `json:"items"`
+	Pagination *PageModel `json:"pagination,omitempty"`
+}
+
 // List tenant subjects response.
 type ListTenantSubjectsResponse struct {
 	Items      []Subject  `json:"items"`
@@ -2637,7 +2674,8 @@ type MCP_Annotations struct {
 type MemoryEntry struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *MemoryEntrySpec  `json:"spec"`
-	Info     *MemoryEntryInfo  `json:"info"`
+	// Details the server derives. Output only.
+	Info *MemoryEntryInfo `json:"info"`
 }
 
 // MemoryEntryCreateSpec is the input shape for CreateMemoryEntry. It accepts
@@ -2713,7 +2751,8 @@ func (u *MemoryEntryCreateSpec) UnmarshalJSON(data []byte) error {
 type MemoryEntryDetail struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *MemoryEntrySpec  `json:"spec"`
-	Info     *MemoryEntryInfo  `json:"info"`
+	// Details the server derives. Output only.
+	Info *MemoryEntryInfo `json:"info"`
 	// The resolved body of the entry. For entries created or updated via an
 	//  upload_id, this is the ingested content, not the original upload handle.
 	//  May be empty; an entry with only a key and description is valid.
@@ -2774,7 +2813,8 @@ type MemoryEntryUpdateSpec struct {
 type MemoryLayer struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *MemoryLayerSpec  `json:"spec"`
-	Info     *MemoryLayerInfo  `json:"info"`
+	// Details the server derives. Output only.
+	Info *MemoryLayerInfo `json:"info"`
 }
 
 type MemoryLayerInfo struct {
@@ -4678,6 +4718,13 @@ type ReasoningDelta struct {
 	Offset int32 `json:"offset"`
 }
 
+type RejectRevisionRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// ID of the proposed revision to reject.
+	ID *string `json:"id,omitempty"`
+}
+
 type RemoveAPIKeyWorkspaceRequest struct {
 	// The API key to remove the workspace from. Accepts the canonical `apikey_…` form or the `external_id:<value>` form.
 	ID *string `json:"id,omitempty"`
@@ -4846,6 +4893,10 @@ type ResourceMetadata struct {
 	CreatedAt time.Time `json:"createdAt"`
 	// Timestamp when this resource was last updated
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+	// Number of this version of the resource. Starts at 1 and increases by one
+	//  each time the resource's metadata, spec or state changes. Unset on
+	//  resource types that do not keep a revision history.
+	Revision *string `json:"revision,omitempty"`
 }
 
 // The responder's choice.
@@ -4870,6 +4921,16 @@ type RespondToObjectiveElicitationRequest struct {
 	//  and must match the elicitation's requested schema. Must be unset for any
 	//  other action.
 	Content map[string]any `json:"content,omitempty"`
+}
+
+type RestoreRevisionRequest struct {
+	// Workspace ID.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// ID of the revision to restore.
+	ID *string `json:"id,omitempty"`
+	// Check whether the restore would succeed without changing anything. The
+	//  response describes the revision that would be recorded; it is not stored.
+	ValidateOnly *bool `json:"validateOnly,omitempty"`
 }
 
 // Restore tool request
@@ -4907,6 +4968,366 @@ type ResumeAgentScheduleRequest struct {
 type RevealAPIKeyRequest struct {
 	// The API key whose token to reveal. Accepts the canonical `apikey_…` form or the `external_id:<value>` form.
 	ID *string `json:"id,omitempty"`
+}
+
+type RevisionState string
+
+const (
+	RevisionStateStateUnspecified RevisionState = "STATE_UNSPECIFIED"
+	RevisionStateStateApplied     RevisionState = "STATE_APPLIED"
+	RevisionStateStateProposed    RevisionState = "STATE_PROPOSED"
+	RevisionStateStateApproved    RevisionState = "STATE_APPROVED"
+	RevisionStateStateRejected    RevisionState = "STATE_REJECTED"
+)
+
+// One entry in a resource's history, without the resource itself.
+type Revision struct {
+	Metadata *OperationMetadata `json:"metadata"`
+	Info     *RevisionInfo      `json:"info"`
+	State    RevisionState      `json:"state"`
+}
+
+type RevisionDetailState string
+
+const (
+	RevisionDetailStateStateUnspecified RevisionDetailState = "STATE_UNSPECIFIED"
+	RevisionDetailStateStateApplied     RevisionDetailState = "STATE_APPLIED"
+	RevisionDetailStateStateProposed    RevisionDetailState = "STATE_PROPOSED"
+	RevisionDetailStateStateApproved    RevisionDetailState = "STATE_APPROVED"
+	RevisionDetailStateStateRejected    RevisionDetailState = "STATE_REJECTED"
+)
+
+// One entry in a resource's history, with the resource as it stood.
+type RevisionDetail struct {
+	Metadata *OperationMetadata  `json:"metadata"`
+	Info     *RevisionInfo       `json:"info"`
+	State    RevisionDetailState `json:"state"`
+	Snapshot *RevisionSnapshot   `json:"snapshot"`
+	// The resource as it stood before this revision, when the request asked
+	//  for it with include_base: the revision numbered one lower, or for a
+	//  proposal the revision it was drafted against. Unset on a first revision
+	//  and when that earlier revision no longer exists, so everything the
+	//  snapshot holds reads as added.
+	BaseSnapshot *RevisionSnapshot `json:"baseSnapshot,omitempty"`
+}
+
+type RevisionInfoAction string
+
+const (
+	RevisionInfoActionRevisionActionUnspecified RevisionInfoAction = "REVISION_ACTION_UNSPECIFIED"
+	RevisionInfoActionRevisionActionCreate      RevisionInfoAction = "REVISION_ACTION_CREATE"
+	RevisionInfoActionRevisionActionUpdate      RevisionInfoAction = "REVISION_ACTION_UPDATE"
+	RevisionInfoActionRevisionActionDelete      RevisionInfoAction = "REVISION_ACTION_DELETE"
+	RevisionInfoActionRevisionActionStateChange RevisionInfoAction = "REVISION_ACTION_STATE_CHANGE"
+	RevisionInfoActionRevisionActionRestore     RevisionInfoAction = "REVISION_ACTION_RESTORE"
+	RevisionInfoActionRevisionActionApprove     RevisionInfoAction = "REVISION_ACTION_APPROVE"
+	RevisionInfoActionRevisionActionBaseline    RevisionInfoAction = "REVISION_ACTION_BASELINE"
+)
+
+// How much of this revision a restore writes back. The lifecycle state is
+//
+//	never restored.
+type RevisionInfoRestoreScope string
+
+const (
+	RevisionInfoRestoreScopeRevisionRestoreScopeUnspecified RevisionInfoRestoreScope = "REVISION_RESTORE_SCOPE_UNSPECIFIED"
+	RevisionInfoRestoreScopeRevisionRestoreScopeNone        RevisionInfoRestoreScope = "REVISION_RESTORE_SCOPE_NONE"
+	RevisionInfoRestoreScopeRevisionRestoreScopeMetadata    RevisionInfoRestoreScope = "REVISION_RESTORE_SCOPE_METADATA"
+	RevisionInfoRestoreScopeRevisionRestoreScopeFull        RevisionInfoRestoreScope = "REVISION_RESTORE_SCOPE_FULL"
+)
+
+// What a revision changed, on which resource, and who made it.
+type RevisionInfo struct {
+	// The kind of resource, such as "agent" or "agent_variation".
+	ResourceType string `json:"resourceType"`
+	// ID of the resource this revision belongs to.
+	ResourceID string `json:"resourceId"`
+	// ID of the resource's parent, for a nested resource: the agent of an
+	//  agent variation.
+	ParentID *string `json:"parentId,omitempty"`
+	// The resource's revision number. Set on applied revisions.
+	Revision *string            `json:"revision,omitempty"`
+	Action   RevisionInfoAction `json:"action"`
+	// Who made the change.
+	Profile *Profile `json:"profile,omitempty"`
+	// The API key the change was made with, when it was made with one.
+	APIKeyID *string `json:"apiKeyId,omitempty"`
+	// The objective whose agent made the change, when one did.
+	ObjectiveID *string `json:"objectiveId,omitempty"`
+	// The fields that differ from the revision before, as JSON paths such as
+	//  "spec.systemPromptTemplate". Empty for a create or a delete.
+	ChangedPaths []string `json:"changedPaths"`
+	// The revision a restore restored, or the proposal an approval applied.
+	SourceRevisionID *string `json:"sourceRevisionId,omitempty"`
+	// Size of the stored snapshot in bytes.
+	SizeBytes string `json:"sizeBytes"`
+	// The resource's revision number when a proposal was drafted. Set on
+	//  proposals, and kept once they are approved or rejected.
+	BaseRevision *string `json:"baseRevision,omitempty"`
+	// The author's note on a proposal: what it changes and why.
+	Description *string `json:"description,omitempty"`
+	// Who approved or rejected a proposal.
+	DecidedBy *Profile `json:"decidedBy,omitempty"`
+	// When a proposal was approved or rejected.
+	DecidedAt *time.Time `json:"decidedAt,omitempty"`
+	// True for an open proposal whose resource has changed since it was
+	//  drafted, or has been deleted. A stale proposal cannot be approved.
+	Stale *bool `json:"stale,omitempty"`
+	// How much of this revision a restore writes back. The lifecycle state is
+	//  never restored.
+	RestoreScope RevisionInfoRestoreScope `json:"restoreScope"`
+	// The top-level resource this one lives under, such as the agent of a
+	//  variation or of a memory entry. A top-level resource owns itself.
+	OwnerID *string `json:"ownerId,omitempty"`
+	// The resource's name when the revision was made.
+	ResourceName *string `json:"resourceName,omitempty"`
+}
+
+// The resource as it stood at a revision. Exactly one member is set, and
+//
+//	`type` names it.
+//
+// RevisionSnapshot is a oneOf union; at most one variant is non-nil. All variants
+// nil means the union was unset (protobuf empty/default) in the response.
+type RevisionSnapshot struct {
+	Agent           *RevisionSnapshot_Agent           `json:"-"`
+	AgentVariation  *RevisionSnapshot_AgentVariation  `json:"-"`
+	AgentSkill      *RevisionSnapshot_AgentSkill      `json:"-"`
+	MemoryLayer     *RevisionSnapshot_MemoryLayer     `json:"-"`
+	MemoryEntry     *RevisionSnapshot_MemoryEntry     `json:"-"`
+	ToolSet         *RevisionSnapshot_ToolSet         `json:"-"`
+	Tool            *RevisionSnapshot_Tool            `json:"-"`
+	ToolSetSkill    *RevisionSnapshot_ToolSetSkill    `json:"-"`
+	ToolSetSecret   *RevisionSnapshot_ToolSetSecret   `json:"-"`
+	WorkspaceSecret *RevisionSnapshot_WorkspaceSecret `json:"-"`
+	AIProviderKey   *RevisionSnapshot_AIProviderKey   `json:"-"`
+	Widget          *RevisionSnapshot_Widget          `json:"-"`
+	AgentPool       *RevisionSnapshot_AgentPool       `json:"-"`
+	AgentSchedule   *RevisionSnapshot_AgentSchedule   `json:"-"`
+	Model           *RevisionSnapshot_Model           `json:"-"`
+}
+
+func (u RevisionSnapshot) MarshalJSON() ([]byte, error) {
+	var chosen any
+	count := 0
+	if u.Agent != nil {
+		chosen = u.Agent
+		count++
+	}
+	if u.AgentVariation != nil {
+		chosen = u.AgentVariation
+		count++
+	}
+	if u.AgentSkill != nil {
+		chosen = u.AgentSkill
+		count++
+	}
+	if u.MemoryLayer != nil {
+		chosen = u.MemoryLayer
+		count++
+	}
+	if u.MemoryEntry != nil {
+		chosen = u.MemoryEntry
+		count++
+	}
+	if u.ToolSet != nil {
+		chosen = u.ToolSet
+		count++
+	}
+	if u.Tool != nil {
+		chosen = u.Tool
+		count++
+	}
+	if u.ToolSetSkill != nil {
+		chosen = u.ToolSetSkill
+		count++
+	}
+	if u.ToolSetSecret != nil {
+		chosen = u.ToolSetSecret
+		count++
+	}
+	if u.WorkspaceSecret != nil {
+		chosen = u.WorkspaceSecret
+		count++
+	}
+	if u.AIProviderKey != nil {
+		chosen = u.AIProviderKey
+		count++
+	}
+	if u.Widget != nil {
+		chosen = u.Widget
+		count++
+	}
+	if u.AgentPool != nil {
+		chosen = u.AgentPool
+		count++
+	}
+	if u.AgentSchedule != nil {
+		chosen = u.AgentSchedule
+		count++
+	}
+	if u.Model != nil {
+		chosen = u.Model
+		count++
+	}
+	if count == 0 {
+		return []byte("{}"), nil
+	}
+	if count > 1 {
+		return nil, fmt.Errorf("RevisionSnapshot: exactly one variant must be set, got %d", count)
+	}
+	return json.Marshal(chosen)
+}
+
+// NewRevisionSnapshotAgent returns a RevisionSnapshot with the Agent variant selected.
+func NewRevisionSnapshotAgent(v RevisionSnapshot_Agent) RevisionSnapshot {
+	v.Type = "agent"
+	return RevisionSnapshot{Agent: &v}
+}
+
+// NewRevisionSnapshotAgentVariation returns a RevisionSnapshot with the AgentVariation variant selected.
+func NewRevisionSnapshotAgentVariation(v RevisionSnapshot_AgentVariation) RevisionSnapshot {
+	v.Type = "agentVariation"
+	return RevisionSnapshot{AgentVariation: &v}
+}
+
+// NewRevisionSnapshotAgentSkill returns a RevisionSnapshot with the AgentSkill variant selected.
+func NewRevisionSnapshotAgentSkill(v RevisionSnapshot_AgentSkill) RevisionSnapshot {
+	v.Type = "agentSkill"
+	return RevisionSnapshot{AgentSkill: &v}
+}
+
+// NewRevisionSnapshotMemoryLayer returns a RevisionSnapshot with the MemoryLayer variant selected.
+func NewRevisionSnapshotMemoryLayer(v RevisionSnapshot_MemoryLayer) RevisionSnapshot {
+	v.Type = "memoryLayer"
+	return RevisionSnapshot{MemoryLayer: &v}
+}
+
+// NewRevisionSnapshotMemoryEntry returns a RevisionSnapshot with the MemoryEntry variant selected.
+func NewRevisionSnapshotMemoryEntry(v RevisionSnapshot_MemoryEntry) RevisionSnapshot {
+	v.Type = "memoryEntry"
+	return RevisionSnapshot{MemoryEntry: &v}
+}
+
+// NewRevisionSnapshotToolSet returns a RevisionSnapshot with the ToolSet variant selected.
+func NewRevisionSnapshotToolSet(v RevisionSnapshot_ToolSet) RevisionSnapshot {
+	v.Type = "toolSet"
+	return RevisionSnapshot{ToolSet: &v}
+}
+
+// NewRevisionSnapshotTool returns a RevisionSnapshot with the Tool variant selected.
+func NewRevisionSnapshotTool(v RevisionSnapshot_Tool) RevisionSnapshot {
+	v.Type = "tool"
+	return RevisionSnapshot{Tool: &v}
+}
+
+// NewRevisionSnapshotToolSetSkill returns a RevisionSnapshot with the ToolSetSkill variant selected.
+func NewRevisionSnapshotToolSetSkill(v RevisionSnapshot_ToolSetSkill) RevisionSnapshot {
+	v.Type = "toolSetSkill"
+	return RevisionSnapshot{ToolSetSkill: &v}
+}
+
+// NewRevisionSnapshotToolSetSecret returns a RevisionSnapshot with the ToolSetSecret variant selected.
+func NewRevisionSnapshotToolSetSecret(v RevisionSnapshot_ToolSetSecret) RevisionSnapshot {
+	v.Type = "toolSetSecret"
+	return RevisionSnapshot{ToolSetSecret: &v}
+}
+
+// NewRevisionSnapshotWorkspaceSecret returns a RevisionSnapshot with the WorkspaceSecret variant selected.
+func NewRevisionSnapshotWorkspaceSecret(v RevisionSnapshot_WorkspaceSecret) RevisionSnapshot {
+	v.Type = "workspaceSecret"
+	return RevisionSnapshot{WorkspaceSecret: &v}
+}
+
+// NewRevisionSnapshotAIProviderKey returns a RevisionSnapshot with the AIProviderKey variant selected.
+func NewRevisionSnapshotAIProviderKey(v RevisionSnapshot_AIProviderKey) RevisionSnapshot {
+	v.Type = "aiProviderKey"
+	return RevisionSnapshot{AIProviderKey: &v}
+}
+
+// NewRevisionSnapshotWidget returns a RevisionSnapshot with the Widget variant selected.
+func NewRevisionSnapshotWidget(v RevisionSnapshot_Widget) RevisionSnapshot {
+	v.Type = "widget"
+	return RevisionSnapshot{Widget: &v}
+}
+
+// NewRevisionSnapshotAgentPool returns a RevisionSnapshot with the AgentPool variant selected.
+func NewRevisionSnapshotAgentPool(v RevisionSnapshot_AgentPool) RevisionSnapshot {
+	v.Type = "agentPool"
+	return RevisionSnapshot{AgentPool: &v}
+}
+
+// NewRevisionSnapshotAgentSchedule returns a RevisionSnapshot with the AgentSchedule variant selected.
+func NewRevisionSnapshotAgentSchedule(v RevisionSnapshot_AgentSchedule) RevisionSnapshot {
+	v.Type = "agentSchedule"
+	return RevisionSnapshot{AgentSchedule: &v}
+}
+
+// NewRevisionSnapshotModel returns a RevisionSnapshot with the Model variant selected.
+func NewRevisionSnapshotModel(v RevisionSnapshot_Model) RevisionSnapshot {
+	v.Type = "model"
+	return RevisionSnapshot{Model: &v}
+}
+
+func (u *RevisionSnapshot) UnmarshalJSON(data []byte) error {
+	*u = RevisionSnapshot{}
+	var probe struct {
+		Tag string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return err
+	}
+	if probe.Tag == "" {
+		return nil
+	}
+	switch probe.Tag {
+	case "agent":
+		u.Agent = new(RevisionSnapshot_Agent)
+		return json.Unmarshal(data, u.Agent)
+	case "agentVariation":
+		u.AgentVariation = new(RevisionSnapshot_AgentVariation)
+		return json.Unmarshal(data, u.AgentVariation)
+	case "agentSkill":
+		u.AgentSkill = new(RevisionSnapshot_AgentSkill)
+		return json.Unmarshal(data, u.AgentSkill)
+	case "memoryLayer":
+		u.MemoryLayer = new(RevisionSnapshot_MemoryLayer)
+		return json.Unmarshal(data, u.MemoryLayer)
+	case "memoryEntry":
+		u.MemoryEntry = new(RevisionSnapshot_MemoryEntry)
+		return json.Unmarshal(data, u.MemoryEntry)
+	case "toolSet":
+		u.ToolSet = new(RevisionSnapshot_ToolSet)
+		return json.Unmarshal(data, u.ToolSet)
+	case "tool":
+		u.Tool = new(RevisionSnapshot_Tool)
+		return json.Unmarshal(data, u.Tool)
+	case "toolSetSkill":
+		u.ToolSetSkill = new(RevisionSnapshot_ToolSetSkill)
+		return json.Unmarshal(data, u.ToolSetSkill)
+	case "toolSetSecret":
+		u.ToolSetSecret = new(RevisionSnapshot_ToolSetSecret)
+		return json.Unmarshal(data, u.ToolSetSecret)
+	case "workspaceSecret":
+		u.WorkspaceSecret = new(RevisionSnapshot_WorkspaceSecret)
+		return json.Unmarshal(data, u.WorkspaceSecret)
+	case "aiProviderKey":
+		u.AIProviderKey = new(RevisionSnapshot_AIProviderKey)
+		return json.Unmarshal(data, u.AIProviderKey)
+	case "widget":
+		u.Widget = new(RevisionSnapshot_Widget)
+		return json.Unmarshal(data, u.Widget)
+	case "agentPool":
+		u.AgentPool = new(RevisionSnapshot_AgentPool)
+		return json.Unmarshal(data, u.AgentPool)
+	case "agentSchedule":
+		u.AgentSchedule = new(RevisionSnapshot_AgentSchedule)
+		return json.Unmarshal(data, u.AgentSchedule)
+	case "model":
+		u.Model = new(RevisionSnapshot_Model)
+		return json.Unmarshal(data, u.Model)
+	}
+	return fmt.Errorf("RevisionSnapshot: unknown type %q", probe.Tag)
 }
 
 // Revoke widget session request.
@@ -5485,7 +5906,8 @@ const (
 type Tool struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *ToolSpec         `json:"spec"`
-	Info     *ToolInfo         `json:"info,omitempty"`
+	// Details the server derives. Output only.
+	Info *ToolInfo `json:"info,omitempty"`
 	// The current lifecycle state of the tool. Output only. Use the :omit and
 	//  :restore actions to transition; tool set syncs may also update it.
 	State ToolState `json:"state"`
@@ -6699,6 +7121,8 @@ type ToolSetSecretInfo struct {
 }
 
 type ToolSetSecretSpec struct {
+	// The secret value. Required on create. It is write-only: no read returns
+	//  it, and a revision snapshot never holds it.
 	Value *string `json:"value,omitempty"`
 }
 
@@ -6723,7 +7147,8 @@ type ToolSetSkill struct {
 	// metadata.name is the skill's name on its server.
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *ToolSetSkillSpec `json:"spec"`
-	Info     *ToolSetSkillInfo `json:"info"`
+	// Details the server derives. Output only.
+	Info *ToolSetSkillInfo `json:"info"`
 	// Output only. Use the :omit and :restore actions to change it; a tool set
 	//  sync archives a skill its server stopped offering.
 	State ToolSetSkillState `json:"state"`
@@ -7670,7 +8095,8 @@ const (
 type Widget struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *WidgetSpec       `json:"spec"`
-	Info     *WidgetInfo       `json:"info,omitempty"`
+	// Details the server derives. Output only.
+	Info *WidgetInfo `json:"info,omitempty"`
 	// The current lifecycle state of the widget. Output only. Widgets are
 	//  created STATE_ACTIVE; use the :archive and :unarchive actions to
 	//  transition between states.
@@ -7929,6 +8355,8 @@ type WorkspaceSecretInfo struct {
 }
 
 type WorkspaceSecretSpec struct {
+	// The secret value. Required on create. It is write-only: no read returns
+	//  it, and a revision snapshot never holds it.
 	Value *string `json:"value,omitempty"`
 }
 
@@ -8677,6 +9105,81 @@ type CreateAndStreamObjectiveResponse_Event struct {
 	Event *ObjectiveEvent `json:"event"`
 }
 
+type RevisionSnapshot_Agent struct {
+	Type  string `json:"type"`
+	Agent *Agent `json:"agent"`
+}
+
+type RevisionSnapshot_AgentVariation struct {
+	Type           string          `json:"type"`
+	AgentVariation *AgentVariation `json:"agentVariation"`
+}
+
+type RevisionSnapshot_AgentSkill struct {
+	Type       string            `json:"type"`
+	AgentSkill *AgentSkillDetail `json:"agentSkill"`
+}
+
+type RevisionSnapshot_MemoryLayer struct {
+	Type        string       `json:"type"`
+	MemoryLayer *MemoryLayer `json:"memoryLayer"`
+}
+
+type RevisionSnapshot_MemoryEntry struct {
+	Type        string             `json:"type"`
+	MemoryEntry *MemoryEntryDetail `json:"memoryEntry"`
+}
+
+type RevisionSnapshot_ToolSet struct {
+	Type    string   `json:"type"`
+	ToolSet *ToolSet `json:"toolSet"`
+}
+
+type RevisionSnapshot_Tool struct {
+	Type string `json:"type"`
+	Tool *Tool  `json:"tool"`
+}
+
+type RevisionSnapshot_ToolSetSkill struct {
+	Type         string        `json:"type"`
+	ToolSetSkill *ToolSetSkill `json:"toolSetSkill"`
+}
+
+type RevisionSnapshot_ToolSetSecret struct {
+	Type          string         `json:"type"`
+	ToolSetSecret *ToolSetSecret `json:"toolSetSecret"`
+}
+
+type RevisionSnapshot_WorkspaceSecret struct {
+	Type            string           `json:"type"`
+	WorkspaceSecret *WorkspaceSecret `json:"workspaceSecret"`
+}
+
+type RevisionSnapshot_AIProviderKey struct {
+	Type          string         `json:"type"`
+	AIProviderKey *AIProviderKey `json:"aiProviderKey"`
+}
+
+type RevisionSnapshot_Widget struct {
+	Type   string  `json:"type"`
+	Widget *Widget `json:"widget"`
+}
+
+type RevisionSnapshot_AgentPool struct {
+	Type      string     `json:"type"`
+	AgentPool *AgentPool `json:"agentPool"`
+}
+
+type RevisionSnapshot_AgentSchedule struct {
+	Type          string         `json:"type"`
+	AgentSchedule *AgentSchedule `json:"agentSchedule"`
+}
+
+type RevisionSnapshot_Model struct {
+	Type  string `json:"type"`
+	Model *Model `json:"model"`
+}
+
 // TOKEN_EXPIRED identifies access-token expiry beyond the 60-second clock-skew tolerance. That token cannot renew; use already-installed newer credentials or require explicit app reauthentication. SESSION_* reasons are terminal. Never infer renewability from HTTP status alone.
 type WidgetSessionErrorReason string
 
@@ -8895,6 +9398,29 @@ const (
 	CreateAndStreamObjectiveRequestSubAgentInheritance2SubAgentInheritanceAll    CreateAndStreamObjectiveRequestSubAgentInheritance2 = "SUB_AGENT_INHERITANCE_ALL"
 )
 
+type RevisionServiceListRevisionsAction string
+
+const (
+	RevisionServiceListRevisionsActionRevisionActionUnspecified RevisionServiceListRevisionsAction = "REVISION_ACTION_UNSPECIFIED"
+	RevisionServiceListRevisionsActionRevisionActionCreate      RevisionServiceListRevisionsAction = "REVISION_ACTION_CREATE"
+	RevisionServiceListRevisionsActionRevisionActionUpdate      RevisionServiceListRevisionsAction = "REVISION_ACTION_UPDATE"
+	RevisionServiceListRevisionsActionRevisionActionDelete      RevisionServiceListRevisionsAction = "REVISION_ACTION_DELETE"
+	RevisionServiceListRevisionsActionRevisionActionStateChange RevisionServiceListRevisionsAction = "REVISION_ACTION_STATE_CHANGE"
+	RevisionServiceListRevisionsActionRevisionActionRestore     RevisionServiceListRevisionsAction = "REVISION_ACTION_RESTORE"
+	RevisionServiceListRevisionsActionRevisionActionApprove     RevisionServiceListRevisionsAction = "REVISION_ACTION_APPROVE"
+	RevisionServiceListRevisionsActionRevisionActionBaseline    RevisionServiceListRevisionsAction = "REVISION_ACTION_BASELINE"
+)
+
+type RevisionServiceListRevisionsState string
+
+const (
+	RevisionServiceListRevisionsStateStateUnspecified RevisionServiceListRevisionsState = "STATE_UNSPECIFIED"
+	RevisionServiceListRevisionsStateStateApplied     RevisionServiceListRevisionsState = "STATE_APPLIED"
+	RevisionServiceListRevisionsStateStateProposed    RevisionServiceListRevisionsState = "STATE_PROPOSED"
+	RevisionServiceListRevisionsStateStateApproved    RevisionServiceListRevisionsState = "STATE_APPROVED"
+	RevisionServiceListRevisionsStateStateRejected    RevisionServiceListRevisionsState = "STATE_REJECTED"
+)
+
 type ToolServiceListToolSetsState string
 
 const (
@@ -8930,6 +9456,18 @@ const (
 	WidgetSessionServiceListWidgetSessionsStateStateRevoked     WidgetSessionServiceListWidgetSessionsState = "STATE_REVOKED"
 	WidgetSessionServiceListWidgetSessionsStateStateExhausted   WidgetSessionServiceListWidgetSessionsState = "STATE_EXHAUSTED"
 )
+
+// AIProviderKeyParam is the request-direction view of AIProviderKey:
+// server-owned (readOnly) fields are not accepted as input.
+type AIProviderKeyParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *AIProviderKeySpec     `json:"spec"`
+}
+
+// AIProviderKeyInfoParam is the request-direction view of AIProviderKeyInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AIProviderKeyInfoParam struct {
+}
 
 // APIKeySpecParam is the request-direction view of APIKeySpec:
 // server-owned (readOnly) fields are not accepted as input.
@@ -8971,6 +9509,22 @@ type APIKeySpecParam struct {
 	//  spec.workspace_assignments in update_mask replaces the entire set. Use
 	//  the :addWorkspace and :removeWorkspace actions to change one workspace.
 	WorkspaceAssignments []APIKeyWorkspaceAssignment `json:"workspaceAssignments"`
+}
+
+// AccountResourceMetadataParam is the request-direction view of AccountResourceMetadata:
+// server-owned (readOnly) fields are not accepted as input.
+type AccountResourceMetadataParam struct {
+	// Human-readable name for the resource (e.g., "Customer Support Agent", "Email Tool")
+	//  Required for resources that users interact with directly
+	Name string `json:"name"`
+	// External ID for the resource (e.g., a workflow ID from an external system)
+	ExternalID string `json:"externalId"`
+	// Key-value pairs for categorization and filtering. Values are 0-63
+	//  alphanumeric characters with "-", "_", or "." allowed between; keys
+	//  follow the same shape and additionally accept an optional DNS-subdomain
+	//  prefix (e.g. "cadenya.com/") of at most 253 characters.
+	//  Examples: {"environment": "production", "team": "platform", "version": "v2"}
+	Labels map[string]string `json:"labels"`
 }
 
 // AddAgentVariationAssignmentRequestParam is the request-direction oneOf view; at most one variant is non-nil.
@@ -9061,6 +9615,85 @@ func (u *AddAgentVariationAssignmentRequestParam) UnmarshalJSON(data []byte) err
 	return fmt.Errorf("AddAgentVariationAssignmentRequestParam: unknown type %q", probe.Tag)
 }
 
+// AgentParam is the request-direction view of Agent:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentParam struct {
+	// Resource metadata
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	// Agent specification
+	Spec *AgentSpec `json:"spec"`
+}
+
+// AgentInfoParam is the request-direction view of AgentInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+}
+
+// AgentPoolParam is the request-direction view of AgentPool:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentPoolParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *AgentPoolSpec         `json:"spec"`
+}
+
+// AgentPoolInfoParam is the request-direction view of AgentPoolInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentPoolInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy"`
+}
+
+// AgentScheduleParam is the request-direction view of AgentSchedule:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentScheduleParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *AgentScheduleSpec     `json:"spec"`
+}
+
+// AgentScheduleInfoParam is the request-direction view of AgentScheduleInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentScheduleInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+}
+
+// AgentSkillDetailParam is the request-direction view of AgentSkillDetail:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentSkillDetailParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *AgentSkillSpec        `json:"spec"`
+}
+
+// AgentSkillInfoParam is the request-direction view of AgentSkillInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentSkillInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+}
+
+// AgentVariationParam is the request-direction view of AgentVariation:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentVariationParam struct {
+	// Resource metadata
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	// Variation specification
+	Spec *AgentVariationSpec `json:"spec"`
+}
+
+// AgentVariationInfoParam is the request-direction view of AgentVariationInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentVariationInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+	// Thompson Sampling score: posterior mean of Beta(ts_alpha, ts_beta).
+	//  Range [0, 1] where 0.5 = neutral, >0.5 = positive, <0.5 = negative.
+	Score float32 `json:"score"`
+	// Total number of objective feedbacks received for this variation
+	FeedbackCount int32 `json:"feedbackCount"`
+}
+
+// BareMetadataParam is the request-direction view of BareMetadata:
+// server-owned (readOnly) fields are not accepted as input.
+type BareMetadataParam struct {
+}
+
 // Config_OpenAPIParam is the request-direction view of Config_OpenAPI:
 // server-owned (readOnly) fields are not accepted as input.
 type Config_OpenAPIParam struct {
@@ -9073,6 +9706,36 @@ type Config_OpenAPIParam struct {
 type CreateAgentVariationRequestParam struct {
 	Metadata *CreateResourceMetadata `json:"metadata"`
 	Spec     *AgentVariationSpec     `json:"spec"`
+}
+
+// MemoryEntryDetailParam is the request-direction view of MemoryEntryDetail:
+// server-owned (readOnly) fields are not accepted as input.
+type MemoryEntryDetailParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *MemoryEntrySpec       `json:"spec"`
+	// The resolved body of the entry. For entries created or updated via an
+	//  upload_id, this is the ingested content, not the original upload handle.
+	//  May be empty; an entry with only a key and description is valid.
+	Content string `json:"content"`
+}
+
+// MemoryEntryInfoParam is the request-direction view of MemoryEntryInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type MemoryEntryInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+}
+
+// MemoryLayerParam is the request-direction view of MemoryLayer:
+// server-owned (readOnly) fields are not accepted as input.
+type MemoryLayerParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *MemoryLayerSpecParam  `json:"spec"`
+}
+
+// MemoryLayerInfoParam is the request-direction view of MemoryLayerInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type MemoryLayerInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
 }
 
 // MemoryLayerSpecParam is the request-direction view of MemoryLayerSpec:
@@ -9093,6 +9756,20 @@ type MemoryLayerSpecParam struct {
 	EpisodicKey string `json:"episodicKey"`
 }
 
+// ModelParam is the request-direction view of Model:
+// server-owned (readOnly) fields are not accepted as input.
+type ModelParam struct {
+	// Resource metadata
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	// Model specification
+	Spec *ModelSpec `json:"spec"`
+}
+
+// ModelInfoParam is the request-direction view of ModelInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type ModelInfoParam struct {
+}
+
 // ObjectiveEpisodicConfigParam is the request-direction view of ObjectiveEpisodicConfig:
 // server-owned (readOnly) fields are not accepted as input.
 type ObjectiveEpisodicConfigParam struct {
@@ -9101,6 +9778,13 @@ type ObjectiveEpisodicConfigParam struct {
 	//  Empty on a response when the agent's always_include_subject_memories let
 	//  the objective rely on its subject instead of a key.
 	Key string `json:"key"`
+}
+
+// ProfileParam is the request-direction view of Profile:
+// server-owned (readOnly) fields are not accepted as input.
+type ProfileParam struct {
+	Metadata *AccountResourceMetadataParam `json:"metadata"`
+	Spec     *ProfileSpec                  `json:"spec"`
 }
 
 // RemoveAgentVariationAssignmentRequestParam is the request-direction oneOf view; at most one variant is non-nil.
@@ -9189,6 +9873,340 @@ func (u *RemoveAgentVariationAssignmentRequestParam) UnmarshalJSON(data []byte) 
 		return json.Unmarshal(data, u.AgentPoolID)
 	}
 	return fmt.Errorf("RemoveAgentVariationAssignmentRequestParam: unknown type %q", probe.Tag)
+}
+
+// ResourceMetadataParam is the request-direction view of ResourceMetadata:
+// server-owned (readOnly) fields are not accepted as input.
+type ResourceMetadataParam struct {
+	// Human-readable name for the resource (e.g., "Customer Support Agent", "Email Tool")
+	//  Required for resources that users interact with directly
+	Name string `json:"name"`
+	// External ID for the resource (e.g., a workflow ID from an external system)
+	ExternalID string `json:"externalId"`
+	// Key-value pairs for categorization and filtering. Values are 0-63
+	//  alphanumeric characters with "-", "_", or "." allowed between; keys
+	//  follow the same shape and additionally accept an optional DNS-subdomain
+	//  prefix (e.g. "cadenya.com/") of at most 253 characters.
+	//  Examples: {"environment": "production", "team": "platform", "version": "v2"}
+	Labels map[string]string `json:"labels"`
+}
+
+// RevisionSnapshotParam is the request-direction oneOf view; at most one variant is non-nil.
+type RevisionSnapshotParam struct {
+	Agent           *RevisionSnapshot_AgentParam           `json:"-"`
+	AgentVariation  *RevisionSnapshot_AgentVariationParam  `json:"-"`
+	AgentSkill      *RevisionSnapshot_AgentSkillParam      `json:"-"`
+	MemoryLayer     *RevisionSnapshot_MemoryLayerParam     `json:"-"`
+	MemoryEntry     *RevisionSnapshot_MemoryEntryParam     `json:"-"`
+	ToolSet         *RevisionSnapshot_ToolSetParam         `json:"-"`
+	Tool            *RevisionSnapshot_ToolParam            `json:"-"`
+	ToolSetSkill    *RevisionSnapshot_ToolSetSkillParam    `json:"-"`
+	ToolSetSecret   *RevisionSnapshot_ToolSetSecretParam   `json:"-"`
+	WorkspaceSecret *RevisionSnapshot_WorkspaceSecretParam `json:"-"`
+	AIProviderKey   *RevisionSnapshot_AIProviderKeyParam   `json:"-"`
+	Widget          *RevisionSnapshot_WidgetParam          `json:"-"`
+	AgentPool       *RevisionSnapshot_AgentPoolParam       `json:"-"`
+	AgentSchedule   *RevisionSnapshot_AgentScheduleParam   `json:"-"`
+	Model           *RevisionSnapshot_ModelParam           `json:"-"`
+}
+
+func (u RevisionSnapshotParam) MarshalJSON() ([]byte, error) {
+	var chosen any
+	count := 0
+	if u.Agent != nil {
+		chosen = u.Agent
+		count++
+	}
+	if u.AgentVariation != nil {
+		chosen = u.AgentVariation
+		count++
+	}
+	if u.AgentSkill != nil {
+		chosen = u.AgentSkill
+		count++
+	}
+	if u.MemoryLayer != nil {
+		chosen = u.MemoryLayer
+		count++
+	}
+	if u.MemoryEntry != nil {
+		chosen = u.MemoryEntry
+		count++
+	}
+	if u.ToolSet != nil {
+		chosen = u.ToolSet
+		count++
+	}
+	if u.Tool != nil {
+		chosen = u.Tool
+		count++
+	}
+	if u.ToolSetSkill != nil {
+		chosen = u.ToolSetSkill
+		count++
+	}
+	if u.ToolSetSecret != nil {
+		chosen = u.ToolSetSecret
+		count++
+	}
+	if u.WorkspaceSecret != nil {
+		chosen = u.WorkspaceSecret
+		count++
+	}
+	if u.AIProviderKey != nil {
+		chosen = u.AIProviderKey
+		count++
+	}
+	if u.Widget != nil {
+		chosen = u.Widget
+		count++
+	}
+	if u.AgentPool != nil {
+		chosen = u.AgentPool
+		count++
+	}
+	if u.AgentSchedule != nil {
+		chosen = u.AgentSchedule
+		count++
+	}
+	if u.Model != nil {
+		chosen = u.Model
+		count++
+	}
+	if count == 0 {
+		return []byte("{}"), nil
+	}
+	if count > 1 {
+		return nil, fmt.Errorf("RevisionSnapshotParam: exactly one variant must be set, got %d", count)
+	}
+	return json.Marshal(chosen)
+}
+
+// NewRevisionSnapshotParamAgent returns a RevisionSnapshotParam with the Agent variant selected.
+func NewRevisionSnapshotParamAgent(v RevisionSnapshot_AgentParam) RevisionSnapshotParam {
+	v.Type = "agent"
+	return RevisionSnapshotParam{Agent: &v}
+}
+
+// NewRevisionSnapshotParamAgentVariation returns a RevisionSnapshotParam with the AgentVariation variant selected.
+func NewRevisionSnapshotParamAgentVariation(v RevisionSnapshot_AgentVariationParam) RevisionSnapshotParam {
+	v.Type = "agentVariation"
+	return RevisionSnapshotParam{AgentVariation: &v}
+}
+
+// NewRevisionSnapshotParamAgentSkill returns a RevisionSnapshotParam with the AgentSkill variant selected.
+func NewRevisionSnapshotParamAgentSkill(v RevisionSnapshot_AgentSkillParam) RevisionSnapshotParam {
+	v.Type = "agentSkill"
+	return RevisionSnapshotParam{AgentSkill: &v}
+}
+
+// NewRevisionSnapshotParamMemoryLayer returns a RevisionSnapshotParam with the MemoryLayer variant selected.
+func NewRevisionSnapshotParamMemoryLayer(v RevisionSnapshot_MemoryLayerParam) RevisionSnapshotParam {
+	v.Type = "memoryLayer"
+	return RevisionSnapshotParam{MemoryLayer: &v}
+}
+
+// NewRevisionSnapshotParamMemoryEntry returns a RevisionSnapshotParam with the MemoryEntry variant selected.
+func NewRevisionSnapshotParamMemoryEntry(v RevisionSnapshot_MemoryEntryParam) RevisionSnapshotParam {
+	v.Type = "memoryEntry"
+	return RevisionSnapshotParam{MemoryEntry: &v}
+}
+
+// NewRevisionSnapshotParamToolSet returns a RevisionSnapshotParam with the ToolSet variant selected.
+func NewRevisionSnapshotParamToolSet(v RevisionSnapshot_ToolSetParam) RevisionSnapshotParam {
+	v.Type = "toolSet"
+	return RevisionSnapshotParam{ToolSet: &v}
+}
+
+// NewRevisionSnapshotParamTool returns a RevisionSnapshotParam with the Tool variant selected.
+func NewRevisionSnapshotParamTool(v RevisionSnapshot_ToolParam) RevisionSnapshotParam {
+	v.Type = "tool"
+	return RevisionSnapshotParam{Tool: &v}
+}
+
+// NewRevisionSnapshotParamToolSetSkill returns a RevisionSnapshotParam with the ToolSetSkill variant selected.
+func NewRevisionSnapshotParamToolSetSkill(v RevisionSnapshot_ToolSetSkillParam) RevisionSnapshotParam {
+	v.Type = "toolSetSkill"
+	return RevisionSnapshotParam{ToolSetSkill: &v}
+}
+
+// NewRevisionSnapshotParamToolSetSecret returns a RevisionSnapshotParam with the ToolSetSecret variant selected.
+func NewRevisionSnapshotParamToolSetSecret(v RevisionSnapshot_ToolSetSecretParam) RevisionSnapshotParam {
+	v.Type = "toolSetSecret"
+	return RevisionSnapshotParam{ToolSetSecret: &v}
+}
+
+// NewRevisionSnapshotParamWorkspaceSecret returns a RevisionSnapshotParam with the WorkspaceSecret variant selected.
+func NewRevisionSnapshotParamWorkspaceSecret(v RevisionSnapshot_WorkspaceSecretParam) RevisionSnapshotParam {
+	v.Type = "workspaceSecret"
+	return RevisionSnapshotParam{WorkspaceSecret: &v}
+}
+
+// NewRevisionSnapshotParamAIProviderKey returns a RevisionSnapshotParam with the AIProviderKey variant selected.
+func NewRevisionSnapshotParamAIProviderKey(v RevisionSnapshot_AIProviderKeyParam) RevisionSnapshotParam {
+	v.Type = "aiProviderKey"
+	return RevisionSnapshotParam{AIProviderKey: &v}
+}
+
+// NewRevisionSnapshotParamWidget returns a RevisionSnapshotParam with the Widget variant selected.
+func NewRevisionSnapshotParamWidget(v RevisionSnapshot_WidgetParam) RevisionSnapshotParam {
+	v.Type = "widget"
+	return RevisionSnapshotParam{Widget: &v}
+}
+
+// NewRevisionSnapshotParamAgentPool returns a RevisionSnapshotParam with the AgentPool variant selected.
+func NewRevisionSnapshotParamAgentPool(v RevisionSnapshot_AgentPoolParam) RevisionSnapshotParam {
+	v.Type = "agentPool"
+	return RevisionSnapshotParam{AgentPool: &v}
+}
+
+// NewRevisionSnapshotParamAgentSchedule returns a RevisionSnapshotParam with the AgentSchedule variant selected.
+func NewRevisionSnapshotParamAgentSchedule(v RevisionSnapshot_AgentScheduleParam) RevisionSnapshotParam {
+	v.Type = "agentSchedule"
+	return RevisionSnapshotParam{AgentSchedule: &v}
+}
+
+// NewRevisionSnapshotParamModel returns a RevisionSnapshotParam with the Model variant selected.
+func NewRevisionSnapshotParamModel(v RevisionSnapshot_ModelParam) RevisionSnapshotParam {
+	v.Type = "model"
+	return RevisionSnapshotParam{Model: &v}
+}
+
+func (u *RevisionSnapshotParam) UnmarshalJSON(data []byte) error {
+	*u = RevisionSnapshotParam{}
+	var probe struct {
+		Tag string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return err
+	}
+	if probe.Tag == "" {
+		return nil
+	}
+	switch probe.Tag {
+	case "agent":
+		u.Agent = new(RevisionSnapshot_AgentParam)
+		return json.Unmarshal(data, u.Agent)
+	case "agentVariation":
+		u.AgentVariation = new(RevisionSnapshot_AgentVariationParam)
+		return json.Unmarshal(data, u.AgentVariation)
+	case "agentSkill":
+		u.AgentSkill = new(RevisionSnapshot_AgentSkillParam)
+		return json.Unmarshal(data, u.AgentSkill)
+	case "memoryLayer":
+		u.MemoryLayer = new(RevisionSnapshot_MemoryLayerParam)
+		return json.Unmarshal(data, u.MemoryLayer)
+	case "memoryEntry":
+		u.MemoryEntry = new(RevisionSnapshot_MemoryEntryParam)
+		return json.Unmarshal(data, u.MemoryEntry)
+	case "toolSet":
+		u.ToolSet = new(RevisionSnapshot_ToolSetParam)
+		return json.Unmarshal(data, u.ToolSet)
+	case "tool":
+		u.Tool = new(RevisionSnapshot_ToolParam)
+		return json.Unmarshal(data, u.Tool)
+	case "toolSetSkill":
+		u.ToolSetSkill = new(RevisionSnapshot_ToolSetSkillParam)
+		return json.Unmarshal(data, u.ToolSetSkill)
+	case "toolSetSecret":
+		u.ToolSetSecret = new(RevisionSnapshot_ToolSetSecretParam)
+		return json.Unmarshal(data, u.ToolSetSecret)
+	case "workspaceSecret":
+		u.WorkspaceSecret = new(RevisionSnapshot_WorkspaceSecretParam)
+		return json.Unmarshal(data, u.WorkspaceSecret)
+	case "aiProviderKey":
+		u.AIProviderKey = new(RevisionSnapshot_AIProviderKeyParam)
+		return json.Unmarshal(data, u.AIProviderKey)
+	case "widget":
+		u.Widget = new(RevisionSnapshot_WidgetParam)
+		return json.Unmarshal(data, u.Widget)
+	case "agentPool":
+		u.AgentPool = new(RevisionSnapshot_AgentPoolParam)
+		return json.Unmarshal(data, u.AgentPool)
+	case "agentSchedule":
+		u.AgentSchedule = new(RevisionSnapshot_AgentScheduleParam)
+		return json.Unmarshal(data, u.AgentSchedule)
+	case "model":
+		u.Model = new(RevisionSnapshot_ModelParam)
+		return json.Unmarshal(data, u.Model)
+	}
+	return fmt.Errorf("RevisionSnapshotParam: unknown type %q", probe.Tag)
+}
+
+// SkillResourceParam is the request-direction view of SkillResource:
+// server-owned (readOnly) fields are not accepted as input.
+type SkillResourceParam struct {
+}
+
+// SubjectReferenceParam is the request-direction view of SubjectReference:
+// server-owned (readOnly) fields are not accepted as input.
+type SubjectReferenceParam struct {
+}
+
+// TenantReferenceParam is the request-direction view of TenantReference:
+// server-owned (readOnly) fields are not accepted as input.
+type TenantReferenceParam struct {
+}
+
+// ToolParam is the request-direction view of Tool:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *ToolSpecParam         `json:"spec"`
+}
+
+// ToolInfoParam is the request-direction view of ToolInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolInfoParam struct {
+	ToolSet   *ResourceMetadataParam `json:"toolSet,omitempty"`
+	CreatedBy *ProfileParam          `json:"createdBy,omitempty"`
+}
+
+// ToolSetParam is the request-direction view of ToolSet:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *ToolSetSpec           `json:"spec"`
+}
+
+// ToolSetInfoParam is the request-direction view of ToolSetInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetInfoParam struct {
+	CreatedBy      *ProfileParam `json:"createdBy,omitempty"`
+	AvailableTools int32         `json:"availableTools"`
+	OmittedTools   int32         `json:"omittedTools"`
+}
+
+// ToolSetSecretParam is the request-direction view of ToolSetSecret:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetSecretParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *ToolSetSecretSpec     `json:"spec"`
+}
+
+// ToolSetSecretInfoParam is the request-direction view of ToolSetSecretInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetSecretInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+}
+
+// ToolSetSkillParam is the request-direction view of ToolSetSkill:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetSkillParam struct {
+	// metadata.name is the skill's name on its server.
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *ToolSetSkillSpecParam `json:"spec"`
+}
+
+// ToolSetSkillInfoParam is the request-direction view of ToolSetSkillInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetSkillInfoParam struct {
+	ToolSet *ResourceMetadataParam `json:"toolSet"`
+}
+
+// ToolSetSkillSpecParam is the request-direction view of ToolSetSkillSpec:
+// server-owned (readOnly) fields are not accepted as input.
+type ToolSetSkillSpecParam struct {
 }
 
 // ToolSpecParam is the request-direction view of ToolSpec:
@@ -9307,6 +10325,19 @@ func (u *ToolSpec_ConfigParam) UnmarshalJSON(data []byte) error {
 	return fmt.Errorf("ToolSpec_ConfigParam: unknown type %q", probe.Tag)
 }
 
+// WidgetParam is the request-direction view of Widget:
+// server-owned (readOnly) fields are not accepted as input.
+type WidgetParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *WidgetSpec            `json:"spec"`
+}
+
+// WidgetInfoParam is the request-direction view of WidgetInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type WidgetInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
+}
+
 // WidgetSessionSpecParam is the request-direction view of WidgetSessionSpec:
 // server-owned (readOnly) fields are not accepted as input.
 type WidgetSessionSpecParam struct {
@@ -9341,6 +10372,19 @@ type WidgetSessionSpecParam struct {
 	//  not held to the pinned values. Flows to every objective the session
 	//  creates, as CreateObjectiveRequest.sub_agent_inheritance.
 	SubAgentInheritance *WidgetSessionSpecSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+}
+
+// WorkspaceSecretParam is the request-direction view of WorkspaceSecret:
+// server-owned (readOnly) fields are not accepted as input.
+type WorkspaceSecretParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *WorkspaceSecretSpec   `json:"spec"`
+}
+
+// WorkspaceSecretInfoParam is the request-direction view of WorkspaceSecretInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type WorkspaceSecretInfoParam struct {
+	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
 }
 
 // ToolSpec_Config_OpenAPIParam is the request-direction view of ToolSpec_Config_OpenAPI:
@@ -9406,4 +10450,109 @@ type RemoveAgentVariationAssignmentRequest_AgentPoolIDParam struct {
 	Type string `json:"type"`
 	// Canonical agent pool ID in the variation's workspace.
 	AgentPoolID string `json:"agentPoolId"`
+}
+
+// RevisionSnapshot_AgentParam is the request-direction view of RevisionSnapshot_Agent:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AgentParam struct {
+	Type  string      `json:"type"`
+	Agent *AgentParam `json:"agent"`
+}
+
+// RevisionSnapshot_AgentVariationParam is the request-direction view of RevisionSnapshot_AgentVariation:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AgentVariationParam struct {
+	Type           string               `json:"type"`
+	AgentVariation *AgentVariationParam `json:"agentVariation"`
+}
+
+// RevisionSnapshot_AgentSkillParam is the request-direction view of RevisionSnapshot_AgentSkill:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AgentSkillParam struct {
+	Type       string                 `json:"type"`
+	AgentSkill *AgentSkillDetailParam `json:"agentSkill"`
+}
+
+// RevisionSnapshot_MemoryLayerParam is the request-direction view of RevisionSnapshot_MemoryLayer:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_MemoryLayerParam struct {
+	Type        string            `json:"type"`
+	MemoryLayer *MemoryLayerParam `json:"memoryLayer"`
+}
+
+// RevisionSnapshot_MemoryEntryParam is the request-direction view of RevisionSnapshot_MemoryEntry:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_MemoryEntryParam struct {
+	Type        string                  `json:"type"`
+	MemoryEntry *MemoryEntryDetailParam `json:"memoryEntry"`
+}
+
+// RevisionSnapshot_ToolSetParam is the request-direction view of RevisionSnapshot_ToolSet:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_ToolSetParam struct {
+	Type    string        `json:"type"`
+	ToolSet *ToolSetParam `json:"toolSet"`
+}
+
+// RevisionSnapshot_ToolParam is the request-direction view of RevisionSnapshot_Tool:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_ToolParam struct {
+	Type string     `json:"type"`
+	Tool *ToolParam `json:"tool"`
+}
+
+// RevisionSnapshot_ToolSetSkillParam is the request-direction view of RevisionSnapshot_ToolSetSkill:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_ToolSetSkillParam struct {
+	Type         string             `json:"type"`
+	ToolSetSkill *ToolSetSkillParam `json:"toolSetSkill"`
+}
+
+// RevisionSnapshot_ToolSetSecretParam is the request-direction view of RevisionSnapshot_ToolSetSecret:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_ToolSetSecretParam struct {
+	Type          string              `json:"type"`
+	ToolSetSecret *ToolSetSecretParam `json:"toolSetSecret"`
+}
+
+// RevisionSnapshot_WorkspaceSecretParam is the request-direction view of RevisionSnapshot_WorkspaceSecret:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_WorkspaceSecretParam struct {
+	Type            string                `json:"type"`
+	WorkspaceSecret *WorkspaceSecretParam `json:"workspaceSecret"`
+}
+
+// RevisionSnapshot_AIProviderKeyParam is the request-direction view of RevisionSnapshot_AIProviderKey:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AIProviderKeyParam struct {
+	Type          string              `json:"type"`
+	AIProviderKey *AIProviderKeyParam `json:"aiProviderKey"`
+}
+
+// RevisionSnapshot_WidgetParam is the request-direction view of RevisionSnapshot_Widget:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_WidgetParam struct {
+	Type   string       `json:"type"`
+	Widget *WidgetParam `json:"widget"`
+}
+
+// RevisionSnapshot_AgentPoolParam is the request-direction view of RevisionSnapshot_AgentPool:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AgentPoolParam struct {
+	Type      string          `json:"type"`
+	AgentPool *AgentPoolParam `json:"agentPool"`
+}
+
+// RevisionSnapshot_AgentScheduleParam is the request-direction view of RevisionSnapshot_AgentSchedule:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AgentScheduleParam struct {
+	Type          string              `json:"type"`
+	AgentSchedule *AgentScheduleParam `json:"agentSchedule"`
+}
+
+// RevisionSnapshot_ModelParam is the request-direction view of RevisionSnapshot_Model:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_ModelParam struct {
+	Type  string      `json:"type"`
+	Model *ModelParam `json:"model"`
 }
