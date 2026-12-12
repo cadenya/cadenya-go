@@ -806,6 +806,40 @@ func main() {
 		}
 		return nil
 	})
+	run("RevisionService_ListRevisions", func() error {
+		page, err := client.Revisions().List(ctx, decode[sdk.RevisionListParams](`{"action":"REVISION_ACTION_CREATE","createdAfter":"2026-01-01T00:00:00Z","createdBefore":"2026-01-01T00:00:00Z","cursor":"sample","limit":1,"ownerId":"sample","profileId":"sample","resourceId":"sample","resourceType":"sample","sortOrder":"sample","state":"STATE_APPLIED","workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("RevisionService_CreateRevision", func() error {
+		_, err := client.Revisions().Create(ctx, decode[sdk.RevisionCreateParams](`{"description":"sample","parentId":"sample","resourceId":"sample","snapshot":{"agent":{"metadata":{"externalId":"sample","labels":{},"name":"sample"},"spec":{}},"type":"agent"},"workspaceId":"sample"}`))
+		return err
+	})
+	run("RevisionService_GetRevision", func() error {
+		_, err := client.Revisions().Retrieve(ctx, "sample", decode[sdk.RevisionRetrieveParams](`{"includeBase":true,"workspaceId":"sample"}`))
+		return err
+	})
+	run("RevisionService_ApproveRevision", func() error {
+		_, err := client.Revisions().Approve(ctx, "sample", decode[sdk.RevisionApproveParams](`{"validateOnly":true,"workspaceId":"sample"}`))
+		return err
+	})
+	run("RevisionService_RejectRevision", func() error {
+		_, err := client.Revisions().Reject(ctx, "sample", decode[sdk.RevisionRejectParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("RevisionService_RestoreRevision", func() error {
+		_, err := client.Revisions().Restore(ctx, "sample", decode[sdk.RevisionRestoreParams](`{"validateOnly":true,"workspaceId":"sample"}`))
+		return err
+	})
 	run("SearchService_SearchToolsOrToolSets", func() error {
 		_, err := client.ToolSearch().SearchOrSets(ctx, decode[sdk.ToolSearchSearchOrSetsParams](`{"query":"sample","workspaceId":"sample"}`))
 		return err

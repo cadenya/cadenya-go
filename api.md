@@ -665,6 +665,39 @@ Create an objective and stream its events
 client.Objectives().CreateAndStream(ctx context.Context, params *ObjectiveCreateAndStreamParams, opts ...RequestOption) (*Stream[CreateAndStreamObjectiveResponse], error)
 ```
 
+## revisions
+
+List revisions
+
+```go
+client.Revisions().List(ctx context.Context, params *RevisionListParams, opts ...RequestOption) (*Page[Revision], error)
+```
+Propose a change
+
+```go
+client.Revisions().Create(ctx context.Context, params *RevisionCreateParams, opts ...RequestOption) (*RevisionDetail, error)
+```
+Get a revision by ID
+
+```go
+client.Revisions().Retrieve(ctx context.Context, id string, params *RevisionRetrieveParams, opts ...RequestOption) (*RevisionDetail, error)
+```
+Approve a proposed revision
+
+```go
+client.Revisions().Approve(ctx context.Context, id string, params *RevisionApproveParams, opts ...RequestOption) (*RevisionDetail, error)
+```
+Reject a proposed revision
+
+```go
+client.Revisions().Reject(ctx context.Context, id string, params *RevisionRejectParams, opts ...RequestOption) (*Revision, error)
+```
+Restore a revision
+
+```go
+client.Revisions().Restore(ctx context.Context, id string, params *RevisionRestoreParams, opts ...RequestOption) (*RevisionDetail, error)
+```
+
 ## tool_search
 
 Search for tools or tool sets
