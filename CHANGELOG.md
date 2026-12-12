@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/cadenya/cadenya-go/compare/v1.12.0...v1.13.0) (2026-12-12)
+
+
+### Features
+
+* revisions: history, restore and proposed changes ([#118](https://github.com/cadenya/cadenya-go/issues/118)) ([698cc82](https://github.com/cadenya/cadenya-go/commit/698cc824a9fd18e10684775f553a9573b64b2637))
+
 ## [1.12.0](https://github.com/cadenya/cadenya-go/compare/v1.11.0...v1.12.0) (2026-12-11)
 
 
