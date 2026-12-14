@@ -80,6 +80,7 @@
   "testdata/golden/APIKeyService_RevealAPIKey.json",
   "testdata/golden/APIKeyService_RotateAPIKey.json",
   "testdata/golden/APIKeyService_UpdateAPIKey.json",
+  "testdata/golden/AccountService_ClearRemoteSecretCache.json",
   "testdata/golden/AccountService_GetAccount.json",
   "testdata/golden/AccountService_RotateChallengeToken.json",
   "testdata/golden/AccountService_RotateWebhookSigningKey.json",

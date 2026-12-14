@@ -9,6 +9,11 @@ Retrieves the current account for the token accessing the API
 ```go
 client.Accounts().Retrieve(ctx context.Context, opts ...RequestOption) (*Account, error)
 ```
+Clears cached remote secret values for the account
+
+```go
+client.Accounts().ClearRemoteSecretCache(ctx context.Context, opts ...RequestOption) error
+```
 Rotates the challenge token for the account
 
 ```go

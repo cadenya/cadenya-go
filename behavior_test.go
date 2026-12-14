@@ -99,7 +99,7 @@ func sequenceServer(t *testing.T, responses ...cannedResponse) (*httptest.Server
 }
 
 func TestAuthenticationHeader(t *testing.T) {
-	server, _, headers := sequenceServer(t, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
+	server, _, headers := sequenceServer(t, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","jwksUrl":"sample","signingIssuer":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
 	client := newTestClient(t, server.URL)
 	ctx := context.Background()
 	_, err := client.Accounts().Retrieve(ctx)
@@ -155,7 +155,7 @@ func TestRetries(t *testing.T) {
 	// Retry-After: 0 keeps these instant — backoff honors the header.
 	retryable := cannedResponse{status: 503, body: "", retryAfter: "0"}
 	t.Run("idempotent requests retry within the client budget", func(t *testing.T) {
-		server, hits, _ := sequenceServer(t, retryable, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
+		server, hits, _ := sequenceServer(t, retryable, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","jwksUrl":"sample","signingIssuer":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
 		client := newTestClient(t, server.URL, cadenya.WithMaxRetries(2))
 		ctx := context.Background()
 		_, err := client.Accounts().Retrieve(ctx)
@@ -191,7 +191,7 @@ func TestMutationRetryPolicy(t *testing.T) {
 }
 
 func TestPerRequestHeaders(t *testing.T) {
-	server, _, headers := sequenceServer(t, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
+	server, _, headers := sequenceServer(t, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","jwksUrl":"sample","signingIssuer":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
 	client := newTestClient(t, server.URL)
 	ctx := context.Background()
 	_, err := client.Accounts().Retrieve(ctx, cadenya.WithRequestHeader("X-Request-ID", "rid-1"))
@@ -203,7 +203,7 @@ func TestPerRequestHeaders(t *testing.T) {
 // bodies) to the supplied writer without changing behavior. The credential
 // must never appear in the dump.
 func TestDebugLog(t *testing.T) {
-	server, _, _ := sequenceServer(t, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
+	server, _, _ := sequenceServer(t, cannedResponse{status: 200, contentType: "application/json", body: `{"info":{"challengeToken":"sample","jwksUrl":"sample","signingIssuer":"sample","webhookEventsHmacSecret":"sample"},"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{"billingEmail":"sample","description":"sample","domain":"sample","workspaces":[{"metadata":{"accountId":"sample","externalId":"sample","id":"sample","labels":{},"name":"sample","profileId":"sample"},"spec":{},"status":"STATUS_ENABLED"}]}}`})
 	var buf strings.Builder
 	client := newTestClient(t, server.URL, cadenya.WithDebugLog(&buf))
 	ctx := context.Background()

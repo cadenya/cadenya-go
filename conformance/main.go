@@ -45,6 +45,9 @@ func main() {
 		_, err := client.Accounts().Retrieve(ctx)
 		return err
 	})
+	run("AccountService_ClearRemoteSecretCache", func() error {
+		return client.Accounts().ClearRemoteSecretCache(ctx)
+	})
 	run("AccountService_RotateChallengeToken", func() error {
 		_, err := client.Accounts().RotateChallengeToken(ctx)
 		return err

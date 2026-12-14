@@ -423,6 +423,12 @@ type AccountInfo struct {
 	//  requiring real auth on tools/call. Rotate with RotateChallengeToken; update
 	//  any servers validating the token before rotating.
 	ChallengeToken string `json:"challengeToken"`
+	// The issuer (`iss` claim) of the JWTs Cadenya signs on requests it makes
+	//  for this account, such as fetching a remote secret. Verify it exactly.
+	SigningIssuer string `json:"signingIssuer"`
+	// The URL of the JSON Web Key Set holding the public keys that verify those
+	//  JWTs. Select the key by the token's `kid` header.
+	JwksURL string `json:"jwksUrl"`
 }
 
 // AccountResourceMetadata is used to represent a resource that is associated to an account but not to a workspace.
@@ -1479,6 +1485,12 @@ type Capability_TopK struct {
 type Capability_TopP struct {
 }
 
+// Response to clearing the remote secret cache. It has no fields; a named
+//
+//	message leaves room for some later without breaking clients.
+type ClearRemoteSecretCacheResponse struct {
+}
+
 // A tool defined by the caller when an objective is created and executed by
 //
 //	the caller. Cadenya stores it as a bare tool in the agent's client tools
@@ -2144,12 +2156,18 @@ const (
 )
 
 type CreateObjectiveRequest_Secret struct {
-	Name  *string `json:"name,omitempty"`
+	Name *string `json:"name,omitempty"`
+	// The secret's value. Set exactly one of value or remote.
 	Value *string `json:"value,omitempty"`
 	// Whether the sub-agents this objective starts receive a copy of this
 	//  secret. Unset means none do. A sub-agent's copy resolves in its tool
 	//  calls the same way the secret does here.
 	SubAgentInheritance *CreateObjectiveRequestSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// Fetch the value from a URL instead of storing it. Cadenya calls the URL
+	//  when a tool call first reads the secret, not when the objective is
+	//  created. Set exactly one of value or remote. Sub-agents that inherit the
+	//  secret call the same URL.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 // CreateOperationMetadata contains the user-provided fields for creating
@@ -2294,17 +2312,25 @@ const (
 // Secret is a named credential attached to the session — typically a token
 //
 //	the customer's backend minted for the visitor, so the agent acts against
-//	their API as that subject. Values are captured at the boundary, encrypted
-//	at rest, appended to every conversation the session creates (re-synced on
-//	each turn), and never returned by any API. Session secrets take
+//	their API as that subject. Values are captured at the boundary and
+//	encrypted at rest; a remote secret keeps only its URL. Secrets are
+//	appended to every conversation the session creates (re-synced on each
+//	turn), and a value is never returned by any API. Session secrets take
 //	precedence over workspace and tool-set secrets of the same name.
 type CreateWidgetSessionRequest_Secret struct {
-	Name  *string `json:"name,omitempty"`
+	Name *string `json:"name,omitempty"`
+	// The secret's value. Set exactly one of value or remote.
 	Value *string `json:"value,omitempty"`
 	// Whether the sub-agents a conversation starts receive a copy of this
 	//  secret. Unset means none do. A value rotated by updating the session
 	//  reaches the copies on the conversation's next turn.
 	SubAgentInheritance *CreateWidgetSessionRequestSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// Fetch the value from a URL instead of storing it. Nothing is fetched
+	//  when the session is minted. Each tool call in a conversation the session
+	//  creates fetches it, and the request carries the session's tenant and
+	//  subject, so the URL can return a token for this visitor. Set exactly one
+	//  of value or remote.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 type CreateWorkspaceRequest struct {
@@ -4545,6 +4571,8 @@ type Objective_Secret struct {
 	//  set at creation. On a sub-agent's objective it is what remains for
 	//  that objective's own sub-agents.
 	SubAgentInheritance *ObjectiveSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// Set when the secret is fetched from a URL. Its value is never returned.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 // Omit tool request
@@ -4725,6 +4753,19 @@ type RejectRevisionRequest struct {
 	ID *string `json:"id,omitempty"`
 }
 
+// RemoteSecretSource backs a secret with an endpoint you host instead of a
+//
+//	stored value. When a template references the secret, Cadenya sends a signed
+//	RemoteSecretRequest to `url` and uses the value in your
+//	RemoteSecretResponse.
+type RemoteSecretSource struct {
+	// The HTTPS endpoint Cadenya sends the request to. Its host must be one of
+	//  the account's trusted endpoints. The URL may not contain credentials, a
+	//  fragment or template syntax. It is returned on reads and kept in
+	//  revisions: put nothing secret in it.
+	URL string `json:"url"`
+}
+
 type RemoveAPIKeyWorkspaceRequest struct {
 	// The API key to remove the workspace from. Accepts the canonical `apikey_…` form or the `external_id:<value>` form.
 	ID *string `json:"id,omitempty"`
@@ -4866,6 +4907,9 @@ const (
 type ResolvedSecret struct {
 	Key    string               `json:"key"`
 	Source ResolvedSecretSource `json:"source"`
+	// True when the value was fetched from the secret's URL rather than read
+	//  from storage.
+	Remote *bool `json:"remote,omitempty"`
 }
 
 // Standard metadata for persistent, named resources (e.g., agents, tools, prompts)
@@ -7121,9 +7165,17 @@ type ToolSetSecretInfo struct {
 }
 
 type ToolSetSecretSpec struct {
-	// The secret value. Required on create. It is write-only: no read returns
-	//  it, and a revision snapshot never holds it.
+	// The secret value. It is write-only: no read returns it, and a revision
+	//  snapshot never holds it. Set this or `remote`, not both; on create one of
+	//  them is required. On update, a non-empty value replaces the stored value
+	//  or the remote source, and an empty value keeps the current source.
 	Value *string `json:"value,omitempty"`
+	// Fetch the value from an endpoint you host each time a template needs it,
+	//  instead of storing it. Cadenya POSTs a signed RemoteSecretRequest to the
+	//  URL and uses the value in the RemoteSecretResponse. Set this or `value`,
+	//  not both. Setting it on an update erases the stored value. Reads return
+	//  it.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 // Output only. Use the :omit and :restore actions to change it; a tool set
@@ -7223,9 +7275,13 @@ type ToolSetSpec_Secret struct {
 	//  `{{ secrets.<name> }}` resolves to it.
 	Name string `json:"name"`
 	// Secret value. Write-only: never returned by any API, so reads list names
-	//  with an empty value. Required for a secret the tool set does not have
-	//  yet; on update, an entry without a value keeps the stored value.
+	//  with an empty value. Set this or `remote`, not both. One of them is
+	//  required for a secret the tool set does not have yet; on update, an
+	//  entry with neither keeps the secret's current source.
 	Value *string `json:"value,omitempty"`
+	// Fetch the value from an endpoint you host instead of storing it. See
+	//  WorkspaceSecretSpec.remote. Reads return it.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 // ToolSetUsage describes one agent variation that uses the tool set (or, when
@@ -8145,9 +8201,10 @@ type WidgetSession struct {
 	// The current lifecycle state of the session. Output only. Sessions are
 	//  created STATE_ACTIVE; use :revoke to end one early.
 	State WidgetSessionState `json:"state"`
-	// Names of the secrets attached to the session. Values are write-only:
-	//  provided at creation, encrypted at rest, and interpolated into tool-call
-	//  headers server-side — never returned by any API.
+	// The secrets attached to the session: each one's name, how far it is passed
+	//  on, and its URL when it is remote. Values are write-only: provided at
+	//  creation, encrypted at rest, and interpolated into tool-call headers
+	//  server-side — never returned by any API.
 	Secrets []WidgetSession_Secret `json:"secrets"`
 	// Present only on creation. The same envelope is returned by
 	//  RenewWidgetSession on the widget host. Omitted on reads, lists, and revocation.
@@ -8266,14 +8323,16 @@ const (
 	WidgetSessionSecretSubAgentInheritanceSubAgentInheritanceAll    WidgetSessionSecretSubAgentInheritance = "SUB_AGENT_INHERITANCE_ALL"
 )
 
-// Secret is the name-only echo of a secret attached to the session. Values
+// Secret is the echo of a secret attached to the session: its name, how far
 //
-//	are never returned.
+//	it is passed on, and its URL when it is remote. Values are never returned.
 type WidgetSession_Secret struct {
 	Name string `json:"name"`
 	// How far this secret travels down the sub-agent tree of each
 	//  conversation the session creates.
 	SubAgentInheritance *WidgetSessionSecretSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// Set when the secret is fetched from a URL. Its value is never returned.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 // WidgetSpec is the user-provided configuration for a widget.
@@ -8355,9 +8414,17 @@ type WorkspaceSecretInfo struct {
 }
 
 type WorkspaceSecretSpec struct {
-	// The secret value. Required on create. It is write-only: no read returns
-	//  it, and a revision snapshot never holds it.
+	// The secret value. It is write-only: no read returns it, and a revision
+	//  snapshot never holds it. Set this or `remote`, not both; on create one of
+	//  them is required. On update, a non-empty value replaces the stored value
+	//  or the remote source, and an empty value keeps the current source.
 	Value *string `json:"value,omitempty"`
+	// Fetch the value from an endpoint you host each time a template needs it,
+	//  instead of storing it. Cadenya POSTs a signed RemoteSecretRequest to the
+	//  URL and uses the value in the RemoteSecretResponse. Set this or `value`,
+	//  not both. Setting it on an update erases the stored value. Reads return
+	//  it.
+	Remote *RemoteSecretSource `json:"remote,omitempty"`
 }
 
 type WorkspaceSpec struct {
@@ -8383,6 +8450,116 @@ type ObjectiveEventWebhookData struct {
 	Timestamp time.Time `json:"timestamp"`
 	// The webhook data payload with flat top-level keys for agent, variation, objective, and event.
 	Data *ObjectiveEventWebhookDataData `json:"data"`
+}
+
+// RemoteSecretRequest is the JSON body Cadenya POSTs to a remote secret's
+//
+//	URL. The request carries a bearer JWT signed with the account's signing
+//	key; its `body_sha256` claim is the SHA-256 of this body as sent. Fields
+//	may be added over time: ignore the ones you do not know.
+//
+// RemoteSecretRequest is a oneOf union; at most one variant is non-nil. All variants
+// nil means the union was unset (protobuf empty/default) in the response.
+type RemoteSecretRequest struct {
+	Objective *RemoteSecretRequest_Objective `json:"-"`
+	ToolSet   *RemoteSecretRequest_ToolSet   `json:"-"`
+}
+
+func (u RemoteSecretRequest) MarshalJSON() ([]byte, error) {
+	var chosen any
+	count := 0
+	if u.Objective != nil {
+		chosen = u.Objective
+		count++
+	}
+	if u.ToolSet != nil {
+		chosen = u.ToolSet
+		count++
+	}
+	if count == 0 {
+		return []byte("{}"), nil
+	}
+	if count > 1 {
+		return nil, fmt.Errorf("RemoteSecretRequest: exactly one variant must be set, got %d", count)
+	}
+	return json.Marshal(chosen)
+}
+
+// NewRemoteSecretRequestObjective returns a RemoteSecretRequest with the Objective variant selected.
+func NewRemoteSecretRequestObjective(v RemoteSecretRequest_Objective) RemoteSecretRequest {
+	v.Type = "objective"
+	return RemoteSecretRequest{Objective: &v}
+}
+
+// NewRemoteSecretRequestToolSet returns a RemoteSecretRequest with the ToolSet variant selected.
+func NewRemoteSecretRequestToolSet(v RemoteSecretRequest_ToolSet) RemoteSecretRequest {
+	v.Type = "toolSet"
+	return RemoteSecretRequest{ToolSet: &v}
+}
+
+func (u *RemoteSecretRequest) UnmarshalJSON(data []byte) error {
+	*u = RemoteSecretRequest{}
+	var probe struct {
+		Tag string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return err
+	}
+	if probe.Tag == "" {
+		return nil
+	}
+	switch probe.Tag {
+	case "objective":
+		u.Objective = new(RemoteSecretRequest_Objective)
+		return json.Unmarshal(data, u.Objective)
+	case "toolSet":
+		u.ToolSet = new(RemoteSecretRequest_ToolSet)
+		return json.Unmarshal(data, u.ToolSet)
+	}
+	return fmt.Errorf("RemoteSecretRequest: unknown type %q", probe.Tag)
+}
+
+// Secret identifies the secret being resolved.
+type RemoteSecretRequest_Secret struct {
+	// The name templates reference, as in {{ secrets.KEY }}. Upper case.
+	Key string `json:"key"`
+}
+
+// The secret is being resolved for a tool set inside an objective.
+type RemoteSecretRequest_ObjectiveContext struct {
+	// The objective.
+	Metadata *OperationMetadata `json:"metadata"`
+	// The objective's tenant. Unset when the objective has no tenant.
+	Tenant *ResourceMetadata `json:"tenant,omitempty"`
+	// The objective's subject. Unset when the objective has no subject.
+	Subject *ResourceMetadata `json:"subject,omitempty"`
+	// The tool set the secret is resolved for.
+	ToolSet *ResourceMetadata `json:"toolSet"`
+	// The tool being called. Unset when the secret is resolved for the tool
+	//  set as a whole, such as loading its tools or fetching a skill file
+	//  during an objective.
+	Tool *ResourceMetadata `json:"tool,omitempty"`
+}
+
+// The secret is being resolved for a tool set outside any objective, such
+//
+//	as a tool sync, a preview, or validation on create or update.
+type RemoteSecretRequest_ToolSetContext struct {
+	// The tool set. `id` is empty while a tool set is validated on create,
+	//  and while an unsaved draft is previewed.
+	Metadata *ResourceMetadata `json:"metadata"`
+}
+
+// RemoteSecretResponse is the JSON body your endpoint returns with HTTP 200.
+//
+//	Unknown fields are ignored. The body may be at most 64 KiB.
+type RemoteSecretResponse struct {
+	// The secret value.
+	Value string `json:"value"`
+	// How long Cadenya may keep the value, in seconds. Unset or 0 means the
+	//  value is used once and not kept. Values above 86400 (24 hours) are
+	//  treated as 86400.
+	CacheTtl *int32 `json:"cacheTtl,omitempty"`
 }
 
 type VariationAssignment_ToolID struct {
@@ -8422,6 +8599,32 @@ type ObjectiveToolCallResult_ContentBlock_Image struct {
 type ObjectiveToolCallResult_ContentBlock_Audio struct {
 	Type  string                              `json:"type"`
 	Audio *ObjectiveToolCallResult_AudioBlock `json:"audio"`
+}
+
+type RemoteSecretRequest_Objective struct {
+	Type      string                                `json:"type"`
+	Objective *RemoteSecretRequest_ObjectiveContext `json:"objective"`
+	// The secret being resolved.
+	Secret *RemoteSecretRequest_Secret `json:"secret"`
+	// True when Cadenya is checking configuration that has not been saved:
+	//  validating a tool set on create or update, or previewing an unsaved
+	//  draft. Return a working value anyway, because Cadenya uses it to connect
+	//  to your tool server. Use the flag for logging, or to issue a
+	//  shorter-lived credential.
+	Validating bool `json:"validating"`
+}
+
+type RemoteSecretRequest_ToolSet struct {
+	Type    string                              `json:"type"`
+	ToolSet *RemoteSecretRequest_ToolSetContext `json:"toolSet"`
+	// The secret being resolved.
+	Secret *RemoteSecretRequest_Secret `json:"secret"`
+	// True when Cadenya is checking configuration that has not been saved:
+	//  validating a tool set on create or update, or previewing an unsaved
+	//  draft. Return a working value anyway, because Cadenya uses it to connect
+	//  to your tool server. Use the flag for logging, or to issue a
+	//  shorter-lived credential.
+	Validating bool `json:"validating"`
 }
 
 type ToolSetEventData_SyncStarted struct {

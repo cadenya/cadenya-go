@@ -10,6 +10,8 @@ import (
 type AccountResources interface {
 	// Retrieves the current account for the token accessing the API
 	Retrieve(ctx context.Context, opts ...RequestOption) (*Account, error)
+	// Clears cached remote secret values for the account
+	ClearRemoteSecretCache(ctx context.Context, opts ...RequestOption) error
 	// Rotates the challenge token for the account
 	RotateChallengeToken(ctx context.Context, opts ...RequestOption) (*RotateChallengeTokenResponse, error)
 	// Rotates the webhook signing key for the account
@@ -27,6 +29,11 @@ func (s *accountsService) Retrieve(ctx context.Context, opts ...RequestOption) (
 		return nil, err
 	}
 	return &out, nil
+}
+
+func (s *accountsService) ClearRemoteSecretCache(ctx context.Context, opts ...RequestOption) error {
+	path := "/v1/account:clearRemoteSecretCache"
+	return s.core.do(ctx, "POST", path, nil, nil, nil, opts...)
 }
 
 func (s *accountsService) RotateChallengeToken(ctx context.Context, opts ...RequestOption) (*RotateChallengeTokenResponse, error) {
