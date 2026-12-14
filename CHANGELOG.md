@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/cadenya/cadenya-go/compare/v1.13.0...v1.14.0) (2026-12-14)
+
+
+### Features
+
+* remote secret sources and cache clearing ([755b3d2](https://github.com/cadenya/cadenya-go/commit/755b3d25dd3abeccd3e7cb258778203db2f63245))
+
 ## [1.13.0](https://github.com/cadenya/cadenya-go/compare/v1.12.0...v1.13.0) (2026-12-12)
 
 
