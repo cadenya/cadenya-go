@@ -26,6 +26,16 @@ func (s *AccountsSuite) TestRetrieve() {
 	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
 }
 
+func (s *AccountsSuite) TestClearRemoteSecretCache() {
+	g := loadGolden(s.T(), "AccountService_ClearRemoteSecretCache")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	err := client.Accounts().ClearRemoteSecretCache(ctx)
+	s.Require().NoError(err)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+}
+
 func (s *AccountsSuite) TestRotateChallengeToken() {
 	g := loadGolden(s.T(), "AccountService_RotateChallengeToken")
 	server, served := goldenServer(s.T(), g)
