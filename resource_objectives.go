@@ -131,6 +131,7 @@ type ObjectiveCreateParams struct {
 	ClientTools          *ClientTools                                `json:"clientTools,omitempty"`
 	SystemPrompt         *string                                     `json:"systemPrompt,omitempty"`
 	SubAgentInheritance  *CreateObjectiveRequestSubAgentInheritance2 `json:"subAgentInheritance,omitempty"`
+	TracingContext       *TracingContext                             `json:"tracingContext,omitempty"`
 }
 
 // ObjectiveCreateBuilder builds a ObjectiveCreateParams fluently.
@@ -215,6 +216,11 @@ func (b *ObjectiveCreateBuilder) SystemPrompt(v string) *ObjectiveCreateBuilder 
 
 func (b *ObjectiveCreateBuilder) SubAgentInheritance(v CreateObjectiveRequestSubAgentInheritance2) *ObjectiveCreateBuilder {
 	b.params.SubAgentInheritance = &v
+	return b
+}
+
+func (b *ObjectiveCreateBuilder) TracingContext(v *TracingContext) *ObjectiveCreateBuilder {
+	b.params.TracingContext = v
 	return b
 }
 
@@ -991,6 +997,7 @@ type ObjectiveCreateAndStreamParams struct {
 	ClientTools          *ClientTools                                         `json:"clientTools,omitempty"`
 	SystemPrompt         *string                                              `json:"systemPrompt,omitempty"`
 	SubAgentInheritance  *CreateAndStreamObjectiveRequestSubAgentInheritance2 `json:"subAgentInheritance,omitempty"`
+	TracingContext       *TracingContext                                      `json:"tracingContext,omitempty"`
 	IncludeDeltas        *bool                                                `json:"includeDeltas,omitempty"`
 }
 
@@ -1076,6 +1083,11 @@ func (b *ObjectiveCreateAndStreamBuilder) SystemPrompt(v string) *ObjectiveCreat
 
 func (b *ObjectiveCreateAndStreamBuilder) SubAgentInheritance(v CreateAndStreamObjectiveRequestSubAgentInheritance2) *ObjectiveCreateAndStreamBuilder {
 	b.params.SubAgentInheritance = &v
+	return b
+}
+
+func (b *ObjectiveCreateAndStreamBuilder) TracingContext(v *TracingContext) *ObjectiveCreateAndStreamBuilder {
+	b.params.TracingContext = v
 	return b
 }
 
@@ -1281,6 +1293,9 @@ func (s *objectivesService) Create(ctx context.Context, params *ObjectiveCreateP
 	}
 	if params.SubAgentInheritance != nil {
 		body["subAgentInheritance"] = params.SubAgentInheritance
+	}
+	if params.TracingContext != nil {
+		body["tracingContext"] = params.TracingContext
 	}
 	var out Objective
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
@@ -2185,6 +2200,9 @@ func (s *objectivesService) CreateAndStream(ctx context.Context, params *Objecti
 	}
 	if params.SubAgentInheritance != nil {
 		body["subAgentInheritance"] = params.SubAgentInheritance
+	}
+	if params.TracingContext != nil {
+		body["tracingContext"] = params.TracingContext
 	}
 	if params.IncludeDeltas != nil {
 		body["includeDeltas"] = params.IncludeDeltas

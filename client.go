@@ -205,6 +205,11 @@ func (c *Client) Revisions() RevisionResources { return &revisionsService{core: 
 // ToolSearch returns the tool_search resource group.
 func (c *Client) ToolSearch() ToolSearchResources { return &toolSearchService{core: c.core} }
 
+// TelemetryDestinations returns the telemetry_destinations resource group.
+func (c *Client) TelemetryDestinations() TelemetryDestinationResources {
+	return &telemetryDestinationsService{core: c.core}
+}
+
 // Tenants returns the tenants resource group.
 func (c *Client) Tenants() TenantResources { return &tenantsService{core: c.core} }
 

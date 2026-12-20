@@ -711,6 +711,49 @@ Search for tools or tool sets
 client.ToolSearch().SearchOrSets(ctx context.Context, params *ToolSearchSearchOrSetsParams, opts ...RequestOption) (*SearchToolsOrToolSetsResponse, error)
 ```
 
+## telemetry_destinations
+
+List telemetry destinations
+
+```go
+client.TelemetryDestinations().List(ctx context.Context, params *TelemetryDestinationListParams, opts ...RequestOption) (*Page[TelemetryDestination], error)
+```
+Create a telemetry destination
+
+```go
+client.TelemetryDestinations().Create(ctx context.Context, params *TelemetryDestinationCreateParams, opts ...RequestOption) (*TelemetryDestination, error)
+```
+Get a telemetry destination
+
+```go
+client.TelemetryDestinations().Retrieve(ctx context.Context, id string, params *TelemetryDestinationRetrieveParams, opts ...RequestOption) (*TelemetryDestination, error)
+```
+Delete a telemetry destination
+
+```go
+client.TelemetryDestinations().Delete(ctx context.Context, id string, params *TelemetryDestinationDeleteParams, opts ...RequestOption) (*TelemetryDestination, error)
+```
+Update a telemetry destination
+
+```go
+client.TelemetryDestinations().Update(ctx context.Context, id string, params *TelemetryDestinationUpdateParams, opts ...RequestOption) (*TelemetryDestination, error)
+```
+Disable a telemetry destination
+
+```go
+client.TelemetryDestinations().Disable(ctx context.Context, id string, params *TelemetryDestinationDisableParams, opts ...RequestOption) (*TelemetryDestination, error)
+```
+Enable a telemetry destination
+
+```go
+client.TelemetryDestinations().Enable(ctx context.Context, id string, params *TelemetryDestinationEnableParams, opts ...RequestOption) (*TelemetryDestination, error)
+```
+Test a telemetry destination
+
+```go
+client.TelemetryDestinations().Test(ctx context.Context, params *TelemetryDestinationTestParams, opts ...RequestOption) (*TestTelemetryDestinationResponse, error)
+```
+
 ## tenants
 
 List tenants
