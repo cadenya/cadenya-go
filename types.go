@@ -930,6 +930,29 @@ type AgentSpec struct {
 	//    caller. With one, the keyed layer receives writes and the subject's
 	//    other layers, including that keyless one, still load beneath it.
 	AlwaysIncludeSubjectMemories *bool `json:"alwaysIncludeSubjectMemories,omitempty"`
+	// What this agent's objectives send to the workspace's telemetry
+	//  destinations. An objective keeps the setting its agent had when the
+	//  objective was created.
+	Telemetry *AgentTelemetryConfig `json:"telemetry,omitempty"`
+}
+
+// How much content spans carry. Defaults to CONTENT_CAPTURE_METADATA.
+type AgentTelemetryConfigContentCapture string
+
+const (
+	AgentTelemetryConfigContentCaptureContentCaptureUnspecified AgentTelemetryConfigContentCapture = "CONTENT_CAPTURE_UNSPECIFIED"
+	AgentTelemetryConfigContentCaptureContentCaptureNone        AgentTelemetryConfigContentCapture = "CONTENT_CAPTURE_NONE"
+	AgentTelemetryConfigContentCaptureContentCaptureMetadata    AgentTelemetryConfigContentCapture = "CONTENT_CAPTURE_METADATA"
+	AgentTelemetryConfigContentCaptureContentCaptureFull        AgentTelemetryConfigContentCapture = "CONTENT_CAPTURE_FULL"
+)
+
+// AgentTelemetryConfig controls what an agent's objectives send to telemetry
+//
+//	destinations. It is set on the agent, not on a variation, so an experiment
+//	with a variation cannot change what leaves Cadenya.
+type AgentTelemetryConfig struct {
+	// How much content spans carry. Defaults to CONTENT_CAPTURE_METADATA.
+	ContentCapture *AgentTelemetryConfigContentCapture `json:"contentCapture,omitempty"`
 }
 
 // AgentVariation resource
@@ -1912,6 +1935,11 @@ type CreateAndStreamObjectiveRequest struct {
 	//  merged data must still satisfy the sub-agent's system_prompt_data_schema.
 	//  first_user_message_data is never passed on.
 	SubAgentInheritance *CreateAndStreamObjectiveRequestSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// The caller's trace context. When the workspace exports telemetry, each
+	//  iteration's trace links to the caller's span, so the objective can be
+	//  found from the trace that started it. Trace headers on the request
+	//  itself are ignored: pass the context here.
+	TracingContext *TracingContext `json:"tracingContext,omitempty"`
 	// Also stream transient assistantMessageDelta and reasoningDelta events:
 	//  text fragments as the model generates them, ahead of the durable
 	//  assistantMessage and reasoning events. Off by default. Applies only to
@@ -2141,6 +2169,11 @@ type CreateObjectiveRequest struct {
 	//  merged data must still satisfy the sub-agent's system_prompt_data_schema.
 	//  first_user_message_data is never passed on.
 	SubAgentInheritance *CreateObjectiveRequestSubAgentInheritance `json:"subAgentInheritance,omitempty"`
+	// The caller's trace context. When the workspace exports telemetry, each
+	//  iteration's trace links to the caller's span, so the objective can be
+	//  found from the trace that started it. Trace headers on the request
+	//  itself are ignored: pass the context here.
+	TracingContext *TracingContext `json:"tracingContext,omitempty"`
 }
 
 // Whether the sub-agents this objective starts receive a copy of this
@@ -2217,6 +2250,13 @@ type CreateRevisionRequest struct {
 	//  the kind of resource. Its name, external ID, labels and spec are what an
 	//  approval writes; its ID, timestamps and lifecycle state are ignored.
 	Snapshot *RevisionSnapshot `json:"snapshot"`
+}
+
+type CreateTelemetryDestinationRequest struct {
+	// The workspace that will own the destination.
+	WorkspaceID *string                   `json:"workspaceId,omitempty"`
+	Metadata    *CreateResourceMetadata   `json:"metadata"`
+	Spec        *TelemetryDestinationSpec `json:"spec"`
 }
 
 type CreateToolRequest struct {
@@ -2412,6 +2452,13 @@ type DisableModelRequest struct {
 	ID *string `json:"id,omitempty"`
 }
 
+type DisableTelemetryDestinationRequest struct {
+	// The workspace the destination belongs to.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// The destination to disable.
+	ID *string `json:"id,omitempty"`
+}
+
 type EnableAPIKeyRequest struct {
 	// The API key to enable. Accepts the canonical `apikey_…` form or the `external_id:<value>` form.
 	ID *string `json:"id,omitempty"`
@@ -2423,6 +2470,26 @@ type EnableModelRequest struct {
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	// Model ID
 	ID *string `json:"id,omitempty"`
+}
+
+type EnableTelemetryDestinationRequest struct {
+	// The workspace the destination belongs to.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// The destination to enable.
+	ID *string `json:"id,omitempty"`
+}
+
+// FeedbackSubmitted reports that feedback was submitted for the objective. It
+//
+//	is not part of the conversation: the model is never shown it. It can arrive
+//	long after the objective finished.
+type FeedbackSubmitted struct {
+	// The feedback that was submitted.
+	FeedbackID string `json:"feedbackId"`
+	// The score, from -1.0 (worst) through 0.0 (neutral) to 1.0 (best).
+	Score float32 `json:"score"`
+	// The comment given with the score, if any.
+	Comment *string `json:"comment,omitempty"`
 }
 
 type GetObjectiveDiagnosticsResponse struct {
@@ -2578,6 +2645,11 @@ type ListRevisionsResponse struct {
 	// Revisions without their snapshots.
 	Items      []Revision `json:"items"`
 	Pagination *PageModel `json:"pagination,omitempty"`
+}
+
+type ListTelemetryDestinationsResponse struct {
+	Items      []TelemetryDestination `json:"items"`
+	Pagination *PageModel             `json:"pagination,omitempty"`
 }
 
 // List tenant subjects response.
@@ -3304,6 +3376,12 @@ type Objective struct {
 	// Set on a sub-agent that a skill started: the parent objective's skill
 	//  whose body is this objective's system prompt.
 	SpawningSkillID *string `json:"spawningSkillId,omitempty"`
+	// Set on a sub-agent: the parent objective's tool call that started it.
+	//  It matches tool_call_id on the parent's SubAgentSpawned event.
+	ParentToolCallID *string `json:"parentToolCallId,omitempty"`
+	// The caller's trace context the objective was created with. A sub-agent
+	//  carries its root objective's.
+	TracingContext *TracingContext `json:"tracingContext,omitempty"`
 }
 
 // ObjectiveCancelled is the terminal event written when an objective is
@@ -3531,6 +3609,7 @@ type ObjectiveEventData struct {
 	ToolTaskStarted          *ObjectiveEventData_ToolTaskStarted          `json:"-"`
 	ToolTaskFinished         *ObjectiveEventData_ToolTaskFinished         `json:"-"`
 	SkillInvoked             *ObjectiveEventData_SkillInvoked             `json:"-"`
+	FeedbackSubmitted        *ObjectiveEventData_FeedbackSubmitted        `json:"-"`
 }
 
 func (u ObjectiveEventData) MarshalJSON() ([]byte, error) {
@@ -3646,6 +3725,10 @@ func (u ObjectiveEventData) MarshalJSON() ([]byte, error) {
 	}
 	if u.SkillInvoked != nil {
 		chosen = u.SkillInvoked
+		count++
+	}
+	if u.FeedbackSubmitted != nil {
+		chosen = u.FeedbackSubmitted
 		count++
 	}
 	if count == 0 {
@@ -3825,6 +3908,12 @@ func NewObjectiveEventDataSkillInvoked(v ObjectiveEventData_SkillInvoked) Object
 	return ObjectiveEventData{SkillInvoked: &v}
 }
 
+// NewObjectiveEventDataFeedbackSubmitted returns a ObjectiveEventData with the FeedbackSubmitted variant selected.
+func NewObjectiveEventDataFeedbackSubmitted(v ObjectiveEventData_FeedbackSubmitted) ObjectiveEventData {
+	v.Type = "feedbackSubmitted"
+	return ObjectiveEventData{FeedbackSubmitted: &v}
+}
+
 func (u *ObjectiveEventData) UnmarshalJSON(data []byte) error {
 	*u = ObjectiveEventData{}
 	var probe struct {
@@ -3921,6 +4010,9 @@ func (u *ObjectiveEventData) UnmarshalJSON(data []byte) error {
 	case "skillInvoked":
 		u.SkillInvoked = new(ObjectiveEventData_SkillInvoked)
 		return json.Unmarshal(data, u.SkillInvoked)
+	case "feedbackSubmitted":
+		u.FeedbackSubmitted = new(ObjectiveEventData_FeedbackSubmitted)
+		return json.Unmarshal(data, u.FeedbackSubmitted)
 	}
 	return fmt.Errorf("ObjectiveEventData: unknown type %q", probe.Tag)
 }
@@ -5134,21 +5226,22 @@ type RevisionInfo struct {
 // RevisionSnapshot is a oneOf union; at most one variant is non-nil. All variants
 // nil means the union was unset (protobuf empty/default) in the response.
 type RevisionSnapshot struct {
-	Agent           *RevisionSnapshot_Agent           `json:"-"`
-	AgentVariation  *RevisionSnapshot_AgentVariation  `json:"-"`
-	AgentSkill      *RevisionSnapshot_AgentSkill      `json:"-"`
-	MemoryLayer     *RevisionSnapshot_MemoryLayer     `json:"-"`
-	MemoryEntry     *RevisionSnapshot_MemoryEntry     `json:"-"`
-	ToolSet         *RevisionSnapshot_ToolSet         `json:"-"`
-	Tool            *RevisionSnapshot_Tool            `json:"-"`
-	ToolSetSkill    *RevisionSnapshot_ToolSetSkill    `json:"-"`
-	ToolSetSecret   *RevisionSnapshot_ToolSetSecret   `json:"-"`
-	WorkspaceSecret *RevisionSnapshot_WorkspaceSecret `json:"-"`
-	AIProviderKey   *RevisionSnapshot_AIProviderKey   `json:"-"`
-	Widget          *RevisionSnapshot_Widget          `json:"-"`
-	AgentPool       *RevisionSnapshot_AgentPool       `json:"-"`
-	AgentSchedule   *RevisionSnapshot_AgentSchedule   `json:"-"`
-	Model           *RevisionSnapshot_Model           `json:"-"`
+	Agent                *RevisionSnapshot_Agent                `json:"-"`
+	AgentVariation       *RevisionSnapshot_AgentVariation       `json:"-"`
+	AgentSkill           *RevisionSnapshot_AgentSkill           `json:"-"`
+	MemoryLayer          *RevisionSnapshot_MemoryLayer          `json:"-"`
+	MemoryEntry          *RevisionSnapshot_MemoryEntry          `json:"-"`
+	ToolSet              *RevisionSnapshot_ToolSet              `json:"-"`
+	Tool                 *RevisionSnapshot_Tool                 `json:"-"`
+	ToolSetSkill         *RevisionSnapshot_ToolSetSkill         `json:"-"`
+	ToolSetSecret        *RevisionSnapshot_ToolSetSecret        `json:"-"`
+	WorkspaceSecret      *RevisionSnapshot_WorkspaceSecret      `json:"-"`
+	AIProviderKey        *RevisionSnapshot_AIProviderKey        `json:"-"`
+	Widget               *RevisionSnapshot_Widget               `json:"-"`
+	AgentPool            *RevisionSnapshot_AgentPool            `json:"-"`
+	AgentSchedule        *RevisionSnapshot_AgentSchedule        `json:"-"`
+	Model                *RevisionSnapshot_Model                `json:"-"`
+	TelemetryDestination *RevisionSnapshot_TelemetryDestination `json:"-"`
 }
 
 func (u RevisionSnapshot) MarshalJSON() ([]byte, error) {
@@ -5212,6 +5305,10 @@ func (u RevisionSnapshot) MarshalJSON() ([]byte, error) {
 	}
 	if u.Model != nil {
 		chosen = u.Model
+		count++
+	}
+	if u.TelemetryDestination != nil {
+		chosen = u.TelemetryDestination
 		count++
 	}
 	if count == 0 {
@@ -5313,6 +5410,12 @@ func NewRevisionSnapshotModel(v RevisionSnapshot_Model) RevisionSnapshot {
 	return RevisionSnapshot{Model: &v}
 }
 
+// NewRevisionSnapshotTelemetryDestination returns a RevisionSnapshot with the TelemetryDestination variant selected.
+func NewRevisionSnapshotTelemetryDestination(v RevisionSnapshot_TelemetryDestination) RevisionSnapshot {
+	v.Type = "telemetryDestination"
+	return RevisionSnapshot{TelemetryDestination: &v}
+}
+
 func (u *RevisionSnapshot) UnmarshalJSON(data []byte) error {
 	*u = RevisionSnapshot{}
 	var probe struct {
@@ -5370,6 +5473,9 @@ func (u *RevisionSnapshot) UnmarshalJSON(data []byte) error {
 	case "model":
 		u.Model = new(RevisionSnapshot_Model)
 		return json.Unmarshal(data, u.Model)
+	case "telemetryDestination":
+		u.TelemetryDestination = new(RevisionSnapshot_TelemetryDestination)
+		return json.Unmarshal(data, u.TelemetryDestination)
 	}
 	return fmt.Errorf("RevisionSnapshot: unknown type %q", probe.Tag)
 }
@@ -5682,6 +5788,10 @@ type SubAgentSpawned struct {
 	// The skill that started the sub-agent. Unset for a sub-agent the model
 	//  called as an assigned agent. Its name is the skill's key.
 	ObjectiveSkill *BareMetadata `json:"objectiveSkill,omitempty"`
+	// The ID of the tool call record that started the sub-agent. Matches
+	//  tool_call_id on the call's ToolCalled and ToolResult events, and
+	//  parent_tool_call_id on the sub-agent's objective.
+	ToolCallID *string `json:"toolCallId,omitempty"`
 }
 
 type SubAgentUpdatedStatus string
@@ -5823,6 +5933,104 @@ type SyncToolSetRequest struct {
 	ID *string `json:"id,omitempty"`
 }
 
+// The destination's lifecycle state. Output only. Destinations are created
+//
+//	STATE_ENABLED; use the :enable and :disable actions to change it. Deleting
+//	a destination archives it.
+type TelemetryDestinationState string
+
+const (
+	TelemetryDestinationStateStateUnspecified TelemetryDestinationState = "STATE_UNSPECIFIED"
+	TelemetryDestinationStateStateEnabled     TelemetryDestinationState = "STATE_ENABLED"
+	TelemetryDestinationStateStateDisabled    TelemetryDestinationState = "STATE_DISABLED"
+	TelemetryDestinationStateStateArchived    TelemetryDestinationState = "STATE_ARCHIVED"
+)
+
+// A TelemetryDestination is an OpenTelemetry (OTLP/HTTP) traces endpoint that
+//
+//	receives a workspace's objective traces. Each completed iteration of an
+//	objective is sent as one trace to every enabled destination in its
+//	workspace.
+type TelemetryDestination struct {
+	Metadata *ResourceMetadata         `json:"metadata"`
+	Spec     *TelemetryDestinationSpec `json:"spec"`
+	// Details the server derives. Output only.
+	Info *TelemetryDestinationInfo `json:"info,omitempty"`
+	// The destination's lifecycle state. Output only. Destinations are created
+	//  STATE_ENABLED; use the :enable and :disable actions to change it. Deleting
+	//  a destination archives it.
+	State TelemetryDestinationState `json:"state"`
+}
+
+// TelemetryDestinationInfo holds the details the server derives.
+type TelemetryDestinationInfo struct {
+	// The profile that created the destination.
+	CreatedBy *Profile `json:"createdBy,omitempty"`
+	// When a trace was last delivered. Unset until the first delivery.
+	LastSuccessAt *time.Time `json:"lastSuccessAt,omitempty"`
+	// When a delivery last failed. Unset if none has.
+	LastFailureAt *time.Time `json:"lastFailureAt,omitempty"`
+	// Why the last failed delivery failed: the endpoint's host and its answer,
+	//  such as `api.honeycomb.io answered 401`. It never holds a header value or
+	//  a response body.
+	LastError *string `json:"lastError,omitempty"`
+	// How many deliveries have failed in a row. Zero once one succeeds.
+	ConsecutiveFailures *int32 `json:"consecutiveFailures,omitempty"`
+	// How many spans the endpoint accepted the request for but reported it
+	//  rejected, in total (an OTLP partial success).
+	RejectedSpans *string `json:"rejectedSpans,omitempty"`
+}
+
+// The attribute conventions spans are written in. Defaults to
+//
+//	ATTRIBUTE_CONVENTION_GEN_AI.
+type TelemetryDestinationSpecConvention string
+
+const (
+	TelemetryDestinationSpecConventionAttributeConventionUnspecified   TelemetryDestinationSpecConvention = "ATTRIBUTE_CONVENTION_UNSPECIFIED"
+	TelemetryDestinationSpecConventionAttributeConventionGenAI         TelemetryDestinationSpecConvention = "ATTRIBUTE_CONVENTION_GEN_AI"
+	TelemetryDestinationSpecConventionAttributeConventionOpeninference TelemetryDestinationSpecConvention = "ATTRIBUTE_CONVENTION_OPENINFERENCE"
+)
+
+// TelemetryDestinationSpec says where traces are sent and how.
+type TelemetryDestinationSpec struct {
+	// The full OTLP/HTTP traces URL, including its path, such as
+	//  `https://api.honeycomb.io/v1/traces`. Nothing is appended to it. It must
+	//  use https, carry no credentials or fragment, and its host must be one of
+	//  the account's trusted endpoints.
+	TracesEndpoint string `json:"tracesEndpoint"`
+	// Headers sent with every export request, such as an API key. Values are
+	//  templates: reference a workspace secret with `{{ secrets.NAME }}`, and
+	//  build Basic credentials with the `base64_encode` filter, such as
+	//  `Basic {{ secrets.PUBLIC_KEY | append: ":" | append: secrets.SECRET_KEY | base64_encode }}`.
+	//  Reads return the templates, never the resolved values.
+	Headers map[string]string `json:"headers,omitempty"`
+	// OpenTelemetry resource attributes added to every export, such as
+	//  `service.name` or a provider's project attribute. Values are sent as
+	//  written; they are not templates.
+	ResourceAttributes map[string]string `json:"resourceAttributes,omitempty"`
+	// The attribute conventions spans are written in. Defaults to
+	//  ATTRIBUTE_CONVENTION_GEN_AI.
+	Convention *TelemetryDestinationSpecConvention `json:"convention,omitempty"`
+	// The fraction of conversations sent, greater than 0 and at most 1.
+	//  Unset sends every conversation. A conversation is an objective and its
+	//  sub-agents: it is sent whole or not at all.
+	SampleRatio *float64 `json:"sampleRatio,omitempty"`
+	// Send request bodies uncompressed. By default they are gzipped, which
+	//  every provider tested accepts except Arize.
+	DisableCompression *bool `json:"disableCompression,omitempty"`
+	// Attributes added to every span this destination receives, for receivers
+	//  that group or route by a span attribute of their own. Values are
+	//  templates rendered for the span's objective: `{{ objective.id }}`,
+	//  `{{ objective.external_id }}`, `{{ objective.root_id }}`,
+	//  `{{ objective.parent_id }}` and `{{ objective.labels.NAME }}`. Braintrust,
+	//  for example, groups an objective's traces into one conversation by
+	//  `braintrust.metadata.conversation_id` set to `{{ objective.id }}`. They
+	//  cannot read secrets: an attribute is data the receiver stores. An
+	//  attribute that renders empty is left off.
+	SpanAttributes map[string]string `json:"spanAttributes,omitempty"`
+}
+
 // Claim state. PENDING while the claimant's account is set up, then
 //
 //	CLAIMED.
@@ -5913,6 +6121,32 @@ type TenantReference struct {
 	ExternalID string `json:"externalId"`
 	// Human-readable name of the tenant, when one has been asserted.
 	Name *string `json:"name,omitempty"`
+}
+
+type TestTelemetryDestinationRequest struct {
+	// The workspace whose secrets and trusted endpoints the test uses.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// The configuration to test. It does not have to be saved: send the spec
+	//  as it would be created or updated.
+	Spec *TelemetryDestinationSpec `json:"spec"`
+}
+
+// The outcome of a test. A destination that refuses the test span is a
+//
+//	result, not an error: read `success` and `error`.
+type TestTelemetryDestinationResponse struct {
+	// Whether the endpoint accepted the test span.
+	Success bool `json:"success"`
+	// The endpoint's HTTP status. Zero when it gave no answer.
+	StatusCode *int32 `json:"statusCode,omitempty"`
+	// How long the request took.
+	Latency *string `json:"latency,omitempty"`
+	// Why the test failed, such as `api.honeycomb.io answered 401`. Empty on
+	//  success.
+	Error *string `json:"error,omitempty"`
+	// How many spans the endpoint reported it rejected while accepting the
+	//  request.
+	RejectedSpans *string `json:"rejectedSpans,omitempty"`
 }
 
 // TokenUsage reports the tokens one LLM completion consumed, as the model's
@@ -7457,6 +7691,18 @@ type ToolWidgetArgumentExposure struct {
 	Enabled bool `json:"enabled"`
 }
 
+// TracingContext carries a W3C Trace Context. The field names match the
+//
+//	header names, so an OpenTelemetry propagator can inject into it directly.
+type TracingContext struct {
+	// The W3C traceparent header value: version, trace ID, span ID and flags.
+	Traceparent *string `json:"traceparent,omitempty"`
+	// The W3C tracestate header value. Passed along unchanged on the link.
+	Tracestate *string `json:"tracestate,omitempty"`
+	// The W3C baggage header value. Stored with the objective.
+	Baggage *string `json:"baggage,omitempty"`
+}
+
 // A host that tool sets in the account may send requests to.
 //
 //	Tool sets attach their configured credentials, such as secrets rendered
@@ -7741,6 +7987,17 @@ type UpdateResourceMetadata struct {
 	//  prefix (e.g. "cadenya.com/") of at most 253 characters.
 	//  Examples: {"environment": "production", "team": "platform", "version": "v2"}
 	Labels map[string]string `json:"labels,omitempty"`
+}
+
+type UpdateTelemetryDestinationRequest struct {
+	// The workspace the destination belongs to.
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	// The destination to update.
+	ID       *string                   `json:"id,omitempty"`
+	Metadata *UpdateResourceMetadata   `json:"metadata,omitempty"`
+	Spec     *TelemetryDestinationSpec `json:"spec,omitempty"`
+	// Fields to update.
+	UpdateMask *string `json:"updateMask,omitempty"`
 }
 
 type UpdateToolRequest struct {
@@ -8095,6 +8352,7 @@ const (
 	WebhookDeliveryDataEventTypeObjectiveEventTypeToolTaskStarted          WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED"
 	WebhookDeliveryDataEventTypeObjectiveEventTypeToolTaskFinished         WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
 	WebhookDeliveryDataEventTypeObjectiveEventTypeSkillInvoked             WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"
+	WebhookDeliveryDataEventTypeObjectiveEventTypeFeedbackSubmitted        WebhookDeliveryDataEventType = "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"
 )
 
 type WebhookDeliveryData struct {
@@ -8461,8 +8719,9 @@ type ObjectiveEventWebhookData struct {
 // RemoteSecretRequest is a oneOf union; at most one variant is non-nil. All variants
 // nil means the union was unset (protobuf empty/default) in the response.
 type RemoteSecretRequest struct {
-	Objective *RemoteSecretRequest_Objective `json:"-"`
-	ToolSet   *RemoteSecretRequest_ToolSet   `json:"-"`
+	Objective            *RemoteSecretRequest_Objective            `json:"-"`
+	ToolSet              *RemoteSecretRequest_ToolSet              `json:"-"`
+	TelemetryDestination *RemoteSecretRequest_TelemetryDestination `json:"-"`
 }
 
 func (u RemoteSecretRequest) MarshalJSON() ([]byte, error) {
@@ -8474,6 +8733,10 @@ func (u RemoteSecretRequest) MarshalJSON() ([]byte, error) {
 	}
 	if u.ToolSet != nil {
 		chosen = u.ToolSet
+		count++
+	}
+	if u.TelemetryDestination != nil {
+		chosen = u.TelemetryDestination
 		count++
 	}
 	if count == 0 {
@@ -8497,6 +8760,12 @@ func NewRemoteSecretRequestToolSet(v RemoteSecretRequest_ToolSet) RemoteSecretRe
 	return RemoteSecretRequest{ToolSet: &v}
 }
 
+// NewRemoteSecretRequestTelemetryDestination returns a RemoteSecretRequest with the TelemetryDestination variant selected.
+func NewRemoteSecretRequestTelemetryDestination(v RemoteSecretRequest_TelemetryDestination) RemoteSecretRequest {
+	v.Type = "telemetryDestination"
+	return RemoteSecretRequest{TelemetryDestination: &v}
+}
+
 func (u *RemoteSecretRequest) UnmarshalJSON(data []byte) error {
 	*u = RemoteSecretRequest{}
 	var probe struct {
@@ -8515,6 +8784,9 @@ func (u *RemoteSecretRequest) UnmarshalJSON(data []byte) error {
 	case "toolSet":
 		u.ToolSet = new(RemoteSecretRequest_ToolSet)
 		return json.Unmarshal(data, u.ToolSet)
+	case "telemetryDestination":
+		u.TelemetryDestination = new(RemoteSecretRequest_TelemetryDestination)
+		return json.Unmarshal(data, u.TelemetryDestination)
 	}
 	return fmt.Errorf("RemoteSecretRequest: unknown type %q", probe.Tag)
 }
@@ -8547,6 +8819,14 @@ type RemoteSecretRequest_ObjectiveContext struct {
 type RemoteSecretRequest_ToolSetContext struct {
 	// The tool set. `id` is empty while a tool set is validated on create,
 	//  and while an unsaved draft is previewed.
+	Metadata *ResourceMetadata `json:"metadata"`
+}
+
+// The secret is being resolved for a telemetry destination: a header sent
+//
+//	with an export of objective traces to it.
+type RemoteSecretRequest_TelemetryDestinationContext struct {
+	// The telemetry destination.
 	Metadata *ResourceMetadata `json:"metadata"`
 }
 
@@ -8617,6 +8897,19 @@ type RemoteSecretRequest_Objective struct {
 type RemoteSecretRequest_ToolSet struct {
 	Type    string                              `json:"type"`
 	ToolSet *RemoteSecretRequest_ToolSetContext `json:"toolSet"`
+	// The secret being resolved.
+	Secret *RemoteSecretRequest_Secret `json:"secret"`
+	// True when Cadenya is checking configuration that has not been saved:
+	//  validating a tool set on create or update, or previewing an unsaved
+	//  draft. Return a working value anyway, because Cadenya uses it to connect
+	//  to your tool server. Use the flag for logging, or to issue a
+	//  shorter-lived credential.
+	Validating bool `json:"validating"`
+}
+
+type RemoteSecretRequest_TelemetryDestination struct {
+	Type                 string                                           `json:"type"`
+	TelemetryDestination *RemoteSecretRequest_TelemetryDestinationContext `json:"telemetryDestination"`
 	// The secret being resolved.
 	Secret *RemoteSecretRequest_Secret `json:"secret"`
 	// True when Cadenya is checking configuration that has not been saved:
@@ -8955,6 +9248,11 @@ type ObjectiveEventData_ToolTaskFinished struct {
 type ObjectiveEventData_SkillInvoked struct {
 	Type         string        `json:"type"`
 	SkillInvoked *SkillInvoked `json:"skillInvoked"`
+}
+
+type ObjectiveEventData_FeedbackSubmitted struct {
+	Type              string             `json:"type"`
+	FeedbackSubmitted *FeedbackSubmitted `json:"feedbackSubmitted"`
 }
 
 type CallableTool_Tool struct {
@@ -9383,6 +9681,11 @@ type RevisionSnapshot_Model struct {
 	Model *Model `json:"model"`
 }
 
+type RevisionSnapshot_TelemetryDestination struct {
+	Type                 string                `json:"type"`
+	TelemetryDestination *TelemetryDestination `json:"telemetryDestination"`
+}
+
 // TOKEN_EXPIRED identifies access-token expiry beyond the 60-second clock-skew tolerance. That token cannot renew; use already-installed newer credentials or require explicit app reauthentication. SESSION_* reasons are terminal. Never infer renewability from HTTP status alone.
 type WidgetSessionErrorReason string
 
@@ -9488,6 +9791,7 @@ const (
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskStarted          AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED"
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskFinished         AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSkillInvoked             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"
+	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeFeedbackSubmitted        AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"
 )
 
 type ModelServiceListModelsState string
@@ -9622,6 +9926,15 @@ const (
 	RevisionServiceListRevisionsStateStateProposed    RevisionServiceListRevisionsState = "STATE_PROPOSED"
 	RevisionServiceListRevisionsStateStateApproved    RevisionServiceListRevisionsState = "STATE_APPROVED"
 	RevisionServiceListRevisionsStateStateRejected    RevisionServiceListRevisionsState = "STATE_REJECTED"
+)
+
+type TelemetryDestinationServiceListTelemetryDestinationsState string
+
+const (
+	TelemetryDestinationServiceListTelemetryDestinationsStateStateUnspecified TelemetryDestinationServiceListTelemetryDestinationsState = "STATE_UNSPECIFIED"
+	TelemetryDestinationServiceListTelemetryDestinationsStateStateEnabled     TelemetryDestinationServiceListTelemetryDestinationsState = "STATE_ENABLED"
+	TelemetryDestinationServiceListTelemetryDestinationsStateStateDisabled    TelemetryDestinationServiceListTelemetryDestinationsState = "STATE_DISABLED"
+	TelemetryDestinationServiceListTelemetryDestinationsStateStateArchived    TelemetryDestinationServiceListTelemetryDestinationsState = "STATE_ARCHIVED"
 )
 
 type ToolServiceListToolSetsState string
@@ -10096,21 +10409,22 @@ type ResourceMetadataParam struct {
 
 // RevisionSnapshotParam is the request-direction oneOf view; at most one variant is non-nil.
 type RevisionSnapshotParam struct {
-	Agent           *RevisionSnapshot_AgentParam           `json:"-"`
-	AgentVariation  *RevisionSnapshot_AgentVariationParam  `json:"-"`
-	AgentSkill      *RevisionSnapshot_AgentSkillParam      `json:"-"`
-	MemoryLayer     *RevisionSnapshot_MemoryLayerParam     `json:"-"`
-	MemoryEntry     *RevisionSnapshot_MemoryEntryParam     `json:"-"`
-	ToolSet         *RevisionSnapshot_ToolSetParam         `json:"-"`
-	Tool            *RevisionSnapshot_ToolParam            `json:"-"`
-	ToolSetSkill    *RevisionSnapshot_ToolSetSkillParam    `json:"-"`
-	ToolSetSecret   *RevisionSnapshot_ToolSetSecretParam   `json:"-"`
-	WorkspaceSecret *RevisionSnapshot_WorkspaceSecretParam `json:"-"`
-	AIProviderKey   *RevisionSnapshot_AIProviderKeyParam   `json:"-"`
-	Widget          *RevisionSnapshot_WidgetParam          `json:"-"`
-	AgentPool       *RevisionSnapshot_AgentPoolParam       `json:"-"`
-	AgentSchedule   *RevisionSnapshot_AgentScheduleParam   `json:"-"`
-	Model           *RevisionSnapshot_ModelParam           `json:"-"`
+	Agent                *RevisionSnapshot_AgentParam                `json:"-"`
+	AgentVariation       *RevisionSnapshot_AgentVariationParam       `json:"-"`
+	AgentSkill           *RevisionSnapshot_AgentSkillParam           `json:"-"`
+	MemoryLayer          *RevisionSnapshot_MemoryLayerParam          `json:"-"`
+	MemoryEntry          *RevisionSnapshot_MemoryEntryParam          `json:"-"`
+	ToolSet              *RevisionSnapshot_ToolSetParam              `json:"-"`
+	Tool                 *RevisionSnapshot_ToolParam                 `json:"-"`
+	ToolSetSkill         *RevisionSnapshot_ToolSetSkillParam         `json:"-"`
+	ToolSetSecret        *RevisionSnapshot_ToolSetSecretParam        `json:"-"`
+	WorkspaceSecret      *RevisionSnapshot_WorkspaceSecretParam      `json:"-"`
+	AIProviderKey        *RevisionSnapshot_AIProviderKeyParam        `json:"-"`
+	Widget               *RevisionSnapshot_WidgetParam               `json:"-"`
+	AgentPool            *RevisionSnapshot_AgentPoolParam            `json:"-"`
+	AgentSchedule        *RevisionSnapshot_AgentScheduleParam        `json:"-"`
+	Model                *RevisionSnapshot_ModelParam                `json:"-"`
+	TelemetryDestination *RevisionSnapshot_TelemetryDestinationParam `json:"-"`
 }
 
 func (u RevisionSnapshotParam) MarshalJSON() ([]byte, error) {
@@ -10174,6 +10488,10 @@ func (u RevisionSnapshotParam) MarshalJSON() ([]byte, error) {
 	}
 	if u.Model != nil {
 		chosen = u.Model
+		count++
+	}
+	if u.TelemetryDestination != nil {
+		chosen = u.TelemetryDestination
 		count++
 	}
 	if count == 0 {
@@ -10275,6 +10593,12 @@ func NewRevisionSnapshotParamModel(v RevisionSnapshot_ModelParam) RevisionSnapsh
 	return RevisionSnapshotParam{Model: &v}
 }
 
+// NewRevisionSnapshotParamTelemetryDestination returns a RevisionSnapshotParam with the TelemetryDestination variant selected.
+func NewRevisionSnapshotParamTelemetryDestination(v RevisionSnapshot_TelemetryDestinationParam) RevisionSnapshotParam {
+	v.Type = "telemetryDestination"
+	return RevisionSnapshotParam{TelemetryDestination: &v}
+}
+
 func (u *RevisionSnapshotParam) UnmarshalJSON(data []byte) error {
 	*u = RevisionSnapshotParam{}
 	var probe struct {
@@ -10332,6 +10656,9 @@ func (u *RevisionSnapshotParam) UnmarshalJSON(data []byte) error {
 	case "model":
 		u.Model = new(RevisionSnapshot_ModelParam)
 		return json.Unmarshal(data, u.Model)
+	case "telemetryDestination":
+		u.TelemetryDestination = new(RevisionSnapshot_TelemetryDestinationParam)
+		return json.Unmarshal(data, u.TelemetryDestination)
 	}
 	return fmt.Errorf("RevisionSnapshotParam: unknown type %q", probe.Tag)
 }
@@ -10344,6 +10671,18 @@ type SkillResourceParam struct {
 // SubjectReferenceParam is the request-direction view of SubjectReference:
 // server-owned (readOnly) fields are not accepted as input.
 type SubjectReferenceParam struct {
+}
+
+// TelemetryDestinationParam is the request-direction view of TelemetryDestination:
+// server-owned (readOnly) fields are not accepted as input.
+type TelemetryDestinationParam struct {
+	Metadata *ResourceMetadataParam    `json:"metadata"`
+	Spec     *TelemetryDestinationSpec `json:"spec"`
+}
+
+// TelemetryDestinationInfoParam is the request-direction view of TelemetryDestinationInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type TelemetryDestinationInfoParam struct {
 }
 
 // TenantReferenceParam is the request-direction view of TenantReference:
@@ -10758,4 +11097,11 @@ type RevisionSnapshot_AgentScheduleParam struct {
 type RevisionSnapshot_ModelParam struct {
 	Type  string      `json:"type"`
 	Model *ModelParam `json:"model"`
+}
+
+// RevisionSnapshot_TelemetryDestinationParam is the request-direction view of RevisionSnapshot_TelemetryDestination:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_TelemetryDestinationParam struct {
+	Type                 string                     `json:"type"`
+	TelemetryDestination *TelemetryDestinationParam `json:"telemetryDestination"`
 }

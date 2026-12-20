@@ -35,6 +35,7 @@
           "tenant": {
             "id": "sample"
           },
+          "tracingContext": {},
           "variationId": "sample"
         },
         "method": "POST",

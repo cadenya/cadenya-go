@@ -92,6 +92,7 @@ func (s *ObjectivesSuite) TestCreate() {
 		ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 		SystemPrompt("sample").
 		SubAgentInheritance(cadenya.CreateObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
+		TracingContext(&cadenya.TracingContext{}).
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
@@ -117,6 +118,7 @@ func (s *ObjectivesSuite) TestCreate() {
 			ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 			SystemPrompt("sample").
 			SubAgentInheritance(cadenya.CreateObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
+			TracingContext(&cadenya.TracingContext{}).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -812,6 +814,7 @@ func (s *ObjectivesSuite) TestCreateAndStream() {
 		ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 		SystemPrompt("sample").
 		SubAgentInheritance(cadenya.CreateAndStreamObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
+		TracingContext(&cadenya.TracingContext{}).
 		IncludeDeltas(true).
 		ToParams())
 	s.Require().NoError(err)
@@ -844,6 +847,7 @@ func (s *ObjectivesSuite) TestCreateAndStream() {
 			ClientTools(&cadenya.ClientTools{Definitions: []cadenya.ClientToolDefinition{cadenya.ClientToolDefinition{Name: "sample"}}}).
 			SystemPrompt("sample").
 			SubAgentInheritance(cadenya.CreateAndStreamObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
+			TracingContext(&cadenya.TracingContext{}).
 			IncludeDeltas(true).
 			ToParams())
 		s.Require().NoError(err)

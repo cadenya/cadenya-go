@@ -1,0 +1,21 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": {
+          "spec": {
+            "tracesEndpoint": "sample"
+          }
+        },
+        "method": "POST",
+        "path": "/v1/workspaces/sample/telemetry_destinations:test",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"success\":true}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

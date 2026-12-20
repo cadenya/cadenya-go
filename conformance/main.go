@@ -600,7 +600,7 @@ func main() {
 		return nil
 	})
 	run("ObjectiveService_CreateObjective", func() error {
-		_, err := client.Objectives().Create(ctx, decode[sdk.ObjectiveCreateParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"variationId":"sample","workspaceId":"sample"}`))
+		_, err := client.Objectives().Create(ctx, decode[sdk.ObjectiveCreateParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"tracingContext":{},"variationId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("ObjectiveService_GetObjective", func() error {
@@ -793,7 +793,7 @@ func main() {
 		return err
 	})
 	run("ObjectiveEventStreamsService_CreateAndStreamObjective", func() error {
-		stream, err := client.Objectives().CreateAndStream(ctx, decode[sdk.ObjectiveCreateAndStreamParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"includeDeltas":true,"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{"externalId":"sample"},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"variationId":"sample","workspaceId":"sample"}`))
+		stream, err := client.Objectives().CreateAndStream(ctx, decode[sdk.ObjectiveCreateAndStreamParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"includeDeltas":true,"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{"externalId":"sample"},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"tracingContext":{},"variationId":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -845,6 +845,48 @@ func main() {
 	})
 	run("SearchService_SearchToolsOrToolSets", func() error {
 		_, err := client.ToolSearch().SearchOrSets(ctx, decode[sdk.ToolSearchSearchOrSetsParams](`{"query":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_ListTelemetryDestinations", func() error {
+		page, err := client.TelemetryDestinations().List(ctx, decode[sdk.TelemetryDestinationListParams](`{"cursor":"sample","includeInfo":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","sortOrder":"sample","state":"STATE_ENABLED","workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("TelemetryDestinationService_CreateTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Create(ctx, decode[sdk.TelemetryDestinationCreateParams](`{"metadata":{"name":"sample"},"spec":{"tracesEndpoint":"sample"},"workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_GetTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Retrieve(ctx, "sample", decode[sdk.TelemetryDestinationRetrieveParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_DeleteTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Delete(ctx, "sample", decode[sdk.TelemetryDestinationDeleteParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_UpdateTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Update(ctx, "sample", decode[sdk.TelemetryDestinationUpdateParams](`{"metadata":{"name":"sample"},"spec":{"tracesEndpoint":"sample"},"updateMask":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_DisableTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Disable(ctx, "sample", decode[sdk.TelemetryDestinationDisableParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_EnableTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Enable(ctx, "sample", decode[sdk.TelemetryDestinationEnableParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("TelemetryDestinationService_TestTelemetryDestination", func() error {
+		_, err := client.TelemetryDestinations().Test(ctx, decode[sdk.TelemetryDestinationTestParams](`{"spec":{"tracesEndpoint":"sample"},"workspaceId":"sample"}`))
 		return err
 	})
 	run("TenantService_ListTenants", func() error {
