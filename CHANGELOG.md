@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/cadenya/cadenya-go/compare/v1.14.0...v1.15.0) (2026-12-20)
+
+
+### Features
+
+* add telemetry destinations and tracing context ([384ef29](https://github.com/cadenya/cadenya-go/commit/384ef2992d33630ff75969e285fd5decac5eb1a3))
+
 ## [1.14.0](https://github.com/cadenya/cadenya-go/compare/v1.13.0...v1.14.0) (2026-12-14)
 
 
