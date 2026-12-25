@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/cadenya/cadenya-go/compare/v1.15.0...v1.16.0) (2026-12-25)
+
+
+### Features
+
+* add schedule completion notifications and workspace members ([6d8a0f5](https://github.com/cadenya/cadenya-go/commit/6d8a0f562775b8861dd243ef6da4d6c383554811))
+
 ## [1.15.0](https://github.com/cadenya/cadenya-go/compare/v1.14.0...v1.15.0) (2026-12-20)
 
 
