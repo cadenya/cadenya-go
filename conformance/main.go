@@ -153,7 +153,7 @@ func main() {
 		return err
 	})
 	run("WorkspaceAdminService_ListWorkspaceMembers", func() error {
-		page, err := client.WorkspaceAdmin().ListMembers(ctx, decode[sdk.WorkspaceAdminListMembersParams](`{"cursor":"sample","limit":1,"workspaceId":"sample"}`))
+		page, err := client.WorkspaceAdmin().ListMembers(ctx, decode[sdk.WorkspaceAdminListMembersParams](`{"cursor":"sample","limit":1,"query":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -208,6 +208,20 @@ func main() {
 	})
 	run("WorkspaceService_ListWorkspaces", func() error {
 		page, err := client.Workspaces().List(ctx, decode[sdk.WorkspaceListParams](`{"cursor":"sample","includeInfo":true,"labels":"sample","limit":1,"sortOrder":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("WorkspaceService_ListWorkspaceMembers", func() error {
+		page, err := client.Workspaces().ListMembers(ctx, decode[sdk.WorkspaceListMembersParams](`{"cursor":"sample","limit":1,"query":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}

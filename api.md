@@ -174,6 +174,11 @@ List workspaces
 ```go
 client.Workspaces().List(ctx context.Context, params *WorkspaceListParams, opts ...RequestOption) (*Page[Workspace], error)
 ```
+List the members of a workspace
+
+```go
+client.Workspaces().ListMembers(ctx context.Context, params *WorkspaceListMembersParams, opts ...RequestOption) (*Page[WorkspaceMember], error)
+```
 Get temporary workspace claim status
 
 ```go

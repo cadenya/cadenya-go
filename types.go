@@ -798,6 +798,25 @@ type AgentScheduleSpec struct {
 	//  each fired objective is created. Separate from `system_prompt_data`, which
 	//  renders the system prompt template.
 	FirstUserMessageData map[string]any `json:"firstUserMessageData,omitempty"`
+	// Who to notify when an objective this schedule created completes. Unset
+	//  sends nothing.
+	CompletionNotification *AgentScheduleSpec_CompletionNotification `json:"completionNotification,omitempty"`
+}
+
+// CompletionNotification is sent once per objective, the first time the
+//
+//	objective stops working: it finished its turn and is waiting for input,
+//	finalized, failed or timed out. An objective waiting on sub-agents is
+//	still working. A cancelled or interrupted objective sends nothing.
+type AgentScheduleSpec_CompletionNotification struct {
+	// Where to send the notification. The same destination may not be listed
+	//  twice.
+	Destinations []NotificationDestination `json:"destinations"`
+	// Include the agent's last message in the notification, or its structured
+	//  output when the agent has an output definition. Off by default, because
+	//  it sends the objective's content outside Cadenya. Long messages are
+	//  shortened.
+	IncludeLastAssistantMessage *bool `json:"includeLastAssistantMessage,omitempty"`
 }
 
 // Schedule defines WHEN the schedule fires. Temporal-style structured form:
@@ -2459,6 +2478,14 @@ type DisableTelemetryDestinationRequest struct {
 	ID *string `json:"id,omitempty"`
 }
 
+// EmailNotificationDestination sends the notification to one email address.
+type EmailNotificationDestination struct {
+	// The address to send to. It must belong to a member of the workspace, and
+	//  is checked again at delivery: a member who has since been removed is not
+	//  sent anything.
+	Address string `json:"address"`
+}
+
 type EnableAPIKeyRequest struct {
 	// The API key to enable. Accepts the canonical `apikey_…` form or the `external_id:<value>` form.
 	ID *string `json:"id,omitempty"`
@@ -3291,6 +3318,58 @@ type Notice struct {
 	//  "tool_set_load_failed", "tool_archived"). Clients can switch on it or use
 	//  it as an i18n key; the message is the English fallback.
 	Key string `json:"key"`
+}
+
+// A NotificationDestination is one place a notification is delivered. Each
+//
+//	destination is delivered to and retried on its own, so one that fails does
+//	not hold back the others.
+//
+// NotificationDestination is a oneOf union; at most one variant is non-nil. All variants
+// nil means the union was unset (protobuf empty/default) in the response.
+type NotificationDestination struct {
+	Email *NotificationDestination_Email `json:"-"`
+}
+
+func (u NotificationDestination) MarshalJSON() ([]byte, error) {
+	var chosen any
+	count := 0
+	if u.Email != nil {
+		chosen = u.Email
+		count++
+	}
+	if count == 0 {
+		return []byte("{}"), nil
+	}
+	if count > 1 {
+		return nil, fmt.Errorf("NotificationDestination: exactly one variant must be set, got %d", count)
+	}
+	return json.Marshal(chosen)
+}
+
+// NewNotificationDestinationEmail returns a NotificationDestination with the Email variant selected.
+func NewNotificationDestinationEmail(v NotificationDestination_Email) NotificationDestination {
+	v.Type = "email"
+	return NotificationDestination{Email: &v}
+}
+
+func (u *NotificationDestination) UnmarshalJSON(data []byte) error {
+	*u = NotificationDestination{}
+	var probe struct {
+		Tag string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return err
+	}
+	if probe.Tag == "" {
+		return nil
+	}
+	switch probe.Tag {
+	case "email":
+		u.Email = new(NotificationDestination_Email)
+		return json.Unmarshal(data, u.Email)
+	}
+	return fmt.Errorf("NotificationDestination: unknown type %q", probe.Tag)
 }
 
 // The current lifecycle state of the objective.
@@ -8840,6 +8919,12 @@ type RemoteSecretResponse struct {
 	//  value is used once and not kept. Values above 86400 (24 hours) are
 	//  treated as 86400.
 	CacheTtl *int32 `json:"cacheTtl,omitempty"`
+}
+
+type NotificationDestination_Email struct {
+	Type string `json:"type"`
+	// Sends an email.
+	Email *EmailNotificationDestination `json:"email"`
 }
 
 type VariationAssignment_ToolID struct {

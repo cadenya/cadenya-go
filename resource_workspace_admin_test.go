@@ -150,6 +150,7 @@ func (s *WorkspaceAdminSuite) TestListMembers() {
 		WorkspaceID("sample").
 		Limit(1).
 		Cursor("sample").
+		Query("sample").
 		ToParams())
 	s.Require().NoError(err)
 	items, err := page.All(ctx)
@@ -164,6 +165,7 @@ func (s *WorkspaceAdminSuite) TestListMembers() {
 		_, err := client.WorkspaceAdmin().ListMembers(ctx, (&cadenya.WorkspaceAdminListMembersBuilder{}).
 			Limit(1).
 			Cursor("sample").
+			Query("sample").
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())

@@ -193,6 +193,7 @@ type WorkspaceAdminListMembersParams struct {
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	Limit       *int32  `json:"limit,omitempty"`
 	Cursor      *string `json:"cursor,omitempty"`
+	Query       *string `json:"query,omitempty"`
 }
 
 // WorkspaceAdminListMembersBuilder builds a WorkspaceAdminListMembersParams fluently.
@@ -212,6 +213,11 @@ func (b *WorkspaceAdminListMembersBuilder) Limit(v int32) *WorkspaceAdminListMem
 
 func (b *WorkspaceAdminListMembersBuilder) Cursor(v string) *WorkspaceAdminListMembersBuilder {
 	b.params.Cursor = &v
+	return b
+}
+
+func (b *WorkspaceAdminListMembersBuilder) Query(v string) *WorkspaceAdminListMembersBuilder {
+	b.params.Query = &v
 	return b
 }
 
@@ -473,6 +479,9 @@ func (s *workspaceAdminService) ListMembers(ctx context.Context, params *Workspa
 	}
 	if params.Cursor != nil {
 		q.Set("cursor", (*params.Cursor))
+	}
+	if params.Query != nil {
+		q.Set("query", (*params.Query))
 	}
 	var out ListWorkspaceMembersResponse
 	if err := s.core.do(ctx, "GET", path, q, nil, &out, opts...); err != nil {
