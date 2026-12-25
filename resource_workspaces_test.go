@@ -36,6 +36,37 @@ func (s *WorkspacesSuite) TestList() {
 	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
 }
 
+func (s *WorkspacesSuite) TestListMembers() {
+	g := loadGolden(s.T(), "WorkspaceService_ListWorkspaceMembers")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	page, err := client.Workspaces().ListMembers(ctx, (&cadenya.WorkspaceListMembersBuilder{}).
+		WorkspaceID("sample").
+		Limit(1).
+		Cursor("sample").
+		Query("sample").
+		ToParams())
+	s.Require().NoError(err)
+	items, err := page.All(ctx)
+	s.Require().NoError(err)
+	s.Require().Len(items, 2)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/members", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Workspaces().ListMembers(ctx, (&cadenya.WorkspaceListMembersBuilder{}).
+			Limit(1).
+			Cursor("sample").
+			Query("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
 func (s *WorkspacesSuite) TestRetrieveTemporary() {
 	g := loadGolden(s.T(), "WorkspaceService_GetTemporaryWorkspace")
 	server, served := goldenServer(s.T(), g)

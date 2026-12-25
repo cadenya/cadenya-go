@@ -53,10 +53,50 @@ func (b *WorkspaceListBuilder) ToParams() *WorkspaceListParams {
 	return &p
 }
 
+type WorkspaceListMembersParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	Limit       *int32  `json:"limit,omitempty"`
+	Cursor      *string `json:"cursor,omitempty"`
+	Query       *string `json:"query,omitempty"`
+}
+
+// WorkspaceListMembersBuilder builds a WorkspaceListMembersParams fluently.
+type WorkspaceListMembersBuilder struct {
+	params WorkspaceListMembersParams
+}
+
+func (b *WorkspaceListMembersBuilder) WorkspaceID(v string) *WorkspaceListMembersBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *WorkspaceListMembersBuilder) Limit(v int32) *WorkspaceListMembersBuilder {
+	b.params.Limit = &v
+	return b
+}
+
+func (b *WorkspaceListMembersBuilder) Cursor(v string) *WorkspaceListMembersBuilder {
+	b.params.Cursor = &v
+	return b
+}
+
+func (b *WorkspaceListMembersBuilder) Query(v string) *WorkspaceListMembersBuilder {
+	b.params.Query = &v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *WorkspaceListMembersBuilder) ToParams() *WorkspaceListMembersParams {
+	p := b.params
+	return &p
+}
+
 // WorkspaceResources is implemented by the SDK and easy to mock in tests.
 type WorkspaceResources interface {
 	// List workspaces
 	List(ctx context.Context, params *WorkspaceListParams, opts ...RequestOption) (*Page[Workspace], error)
+	// List the members of a workspace
+	ListMembers(ctx context.Context, params *WorkspaceListMembersParams, opts ...RequestOption) (*Page[WorkspaceMember], error)
 	// Get temporary workspace claim status
 	RetrieveTemporary(ctx context.Context, workspaceID string, opts ...RequestOption) (*TemporaryWorkspace, error)
 }
@@ -99,6 +139,46 @@ func (s *workspacesService) List(ctx context.Context, params *WorkspaceListParam
 		p := base
 		p.Cursor = &cursor
 		return s.List(ctx, &p, opts...)
+	}
+	return newPage(out.Items, nextCursor, fetch), nil
+}
+
+func (s *workspacesService) ListMembers(ctx context.Context, params *WorkspaceListMembersParams, opts ...RequestOption) (*Page[WorkspaceMember], error) {
+	if params == nil {
+		params = &WorkspaceListMembersParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/members", segWorkspaceID)
+	q := url.Values{}
+	if params.Limit != nil {
+		q.Set("limit", strconv.FormatInt(int64(*params.Limit), 10))
+	}
+	if params.Cursor != nil {
+		q.Set("cursor", (*params.Cursor))
+	}
+	if params.Query != nil {
+		q.Set("query", (*params.Query))
+	}
+	var out ListWorkspaceMembersResponse
+	if err := s.core.do(ctx, "GET", path, q, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	nextCursor := ""
+	if out.Pagination != nil {
+		nextCursor = out.Pagination.NextCursor
+	}
+	base := *params
+	fetch := func(ctx context.Context, cursor string) (*Page[WorkspaceMember], error) {
+		p := base
+		p.Cursor = &cursor
+		return s.ListMembers(ctx, &p, opts...)
 	}
 	return newPage(out.Items, nextCursor, fetch), nil
 }
