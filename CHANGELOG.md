@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/cadenya/cadenya-go/compare/v1.16.0...v1.17.0) (2026-12-27)
+
+
+### Features
+
+* add the schedule episodic memory key ([#127](https://github.com/cadenya/cadenya-go/issues/127)) ([e53f0f4](https://github.com/cadenya/cadenya-go/commit/e53f0f4f070e896a7bdae02f994cfecf68ba6eb0))
+
 ## [1.16.0](https://github.com/cadenya/cadenya-go/compare/v1.15.0...v1.16.0) (2026-12-25)
 
 
