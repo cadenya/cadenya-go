@@ -801,6 +801,14 @@ type AgentScheduleSpec struct {
 	// Who to notify when an objective this schedule created completes. Unset
 	//  sends nothing.
 	CompletionNotification *AgentScheduleSpec_CompletionNotification `json:"completionNotification,omitempty"`
+	// The episodic memory key of every objective this schedule creates, the same
+	//  as ObjectiveEpisodicConfig.key. Schedules of one agent that set the same
+	//  key share memory with each other, and with the agent's other objectives
+	//  that use it and have no tenant or subject. When unset, the key is
+	//  `schedule:` followed by the schedule's ID, so each schedule has its own
+	//  memory. Changing it does not move memories already stored. Ignored while
+	//  the agent has enable_episodic_memory off.
+	EpisodicMemoryKey *string `json:"episodicMemoryKey,omitempty"`
 }
 
 // CompletionNotification is sent once per objective, the first time the
@@ -1478,6 +1486,15 @@ type Capability_Caching struct {
 //
 //	The effective ceiling is ModelSpec.max_output_tokens.
 type Capability_MaxOutputTokens struct {
+}
+
+// Adding tools partway through a conversation. Tools that an objective
+//
+//	loads with progressive discovery reach the model at the point they were
+//	loaded, which keeps the prompt cache and earlier reasoning valid. For a
+//	model without this capability, loaded tools join the list at the start
+//	of the request instead. There is no ModelConfig setting for it.
+type Capability_MidConversationTools struct {
 }
 
 // How reasoning is enabled for this model. Catalog data used to decide
@@ -3146,22 +3163,23 @@ type ModelSpec struct {
 	ProviderModelID string `json:"providerModelId"`
 }
 
-// Capability describes one inference knob this model supports, with any
+// Capability describes one inference knob or behavior this model supports,
 //
-//	model-specific parameters for it. A variation's ModelConfig may only
-//	set a knob whose capability is listed on the model's spec.
+//	with any model-specific parameters for it. A variation's ModelConfig may
+//	only set a knob whose capability is listed on the model's spec.
 //
 // ModelSpec_Capability is a oneOf union; at most one variant is non-nil. All variants
 // nil means the union was unset (protobuf empty/default) in the response.
 type ModelSpec_Capability struct {
-	Temperature     *ModelSpec_Capability_Temperature     `json:"-"`
-	TopP            *ModelSpec_Capability_TopP            `json:"-"`
-	TopK            *ModelSpec_Capability_TopK            `json:"-"`
-	StopSequences   *ModelSpec_Capability_StopSequences   `json:"-"`
-	MaxOutputTokens *ModelSpec_Capability_MaxOutputTokens `json:"-"`
-	Reasoning       *ModelSpec_Capability_Reasoning       `json:"-"`
-	Caching         *ModelSpec_Capability_Caching         `json:"-"`
-	Streaming       *ModelSpec_Capability_Streaming       `json:"-"`
+	Temperature          *ModelSpec_Capability_Temperature          `json:"-"`
+	TopP                 *ModelSpec_Capability_TopP                 `json:"-"`
+	TopK                 *ModelSpec_Capability_TopK                 `json:"-"`
+	StopSequences        *ModelSpec_Capability_StopSequences        `json:"-"`
+	MaxOutputTokens      *ModelSpec_Capability_MaxOutputTokens      `json:"-"`
+	Reasoning            *ModelSpec_Capability_Reasoning            `json:"-"`
+	Caching              *ModelSpec_Capability_Caching              `json:"-"`
+	Streaming            *ModelSpec_Capability_Streaming            `json:"-"`
+	MidConversationTools *ModelSpec_Capability_MidConversationTools `json:"-"`
 }
 
 func (u ModelSpec_Capability) MarshalJSON() ([]byte, error) {
@@ -3197,6 +3215,10 @@ func (u ModelSpec_Capability) MarshalJSON() ([]byte, error) {
 	}
 	if u.Streaming != nil {
 		chosen = u.Streaming
+		count++
+	}
+	if u.MidConversationTools != nil {
+		chosen = u.MidConversationTools
 		count++
 	}
 	if count == 0 {
@@ -3256,6 +3278,12 @@ func NewModelSpec_CapabilityStreaming(v ModelSpec_Capability_Streaming) ModelSpe
 	return ModelSpec_Capability{Streaming: &v}
 }
 
+// NewModelSpec_CapabilityMidConversationTools returns a ModelSpec_Capability with the MidConversationTools variant selected.
+func NewModelSpec_CapabilityMidConversationTools(v ModelSpec_Capability_MidConversationTools) ModelSpec_Capability {
+	v.Type = "midConversationTools"
+	return ModelSpec_Capability{MidConversationTools: &v}
+}
+
 func (u *ModelSpec_Capability) UnmarshalJSON(data []byte) error {
 	*u = ModelSpec_Capability{}
 	var probe struct {
@@ -3292,6 +3320,9 @@ func (u *ModelSpec_Capability) UnmarshalJSON(data []byte) error {
 	case "streaming":
 		u.Streaming = new(ModelSpec_Capability_Streaming)
 		return json.Unmarshal(data, u.Streaming)
+	case "midConversationTools":
+		u.MidConversationTools = new(ModelSpec_Capability_MidConversationTools)
+		return json.Unmarshal(data, u.MidConversationTools)
 	}
 	return fmt.Errorf("ModelSpec_Capability: unknown type %q", probe.Tag)
 }
@@ -9673,6 +9704,11 @@ type ModelSpec_Capability_Caching struct {
 type ModelSpec_Capability_Streaming struct {
 	Type      string                `json:"type"`
 	Streaming *Capability_Streaming `json:"streaming"`
+}
+
+type ModelSpec_Capability_MidConversationTools struct {
+	Type                 string                           `json:"type"`
+	MidConversationTools *Capability_MidConversationTools `json:"midConversationTools"`
 }
 
 type CreateAndStreamObjectiveResponse_Objective struct {
