@@ -305,6 +305,7 @@ func (s *ObjectivesSuite) TestListEvents() {
 		WindowID("sample").
 		SinceEventID("sample").
 		Labels("sample").
+		JudgementFeedbackID("sample").
 		ToParams())
 	s.Require().NoError(err)
 	items, err := page.All(ctx)
@@ -324,6 +325,7 @@ func (s *ObjectivesSuite) TestListEvents() {
 			WindowID("sample").
 			SinceEventID("sample").
 			Labels("sample").
+			JudgementFeedbackID("sample").
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())

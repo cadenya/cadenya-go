@@ -21,6 +21,9 @@
           "includeInfo": [
             "true"
           ],
+          "judgeId": [
+            "sample"
+          ],
           "labels": [
             "sample"
           ],
@@ -30,8 +33,14 @@
           "query": [
             "sample"
           ],
+          "reviewableOnly": [
+            "true"
+          ],
           "sentiment": [
             "FEEDBACK_SENTIMENT_POSITIVE"
+          ],
+          "submittedByType": [
+            "PROFILE_TYPE_USER"
           ]
         }
       },
@@ -62,6 +71,9 @@
           "includeInfo": [
             "true"
           ],
+          "judgeId": [
+            "sample"
+          ],
           "labels": [
             "sample"
           ],
@@ -71,8 +83,14 @@
           "query": [
             "sample"
           ],
+          "reviewableOnly": [
+            "true"
+          ],
           "sentiment": [
             "FEEDBACK_SENTIMENT_POSITIVE"
+          ],
+          "submittedByType": [
+            "PROFILE_TYPE_USER"
           ]
         }
       },

@@ -47,6 +47,7 @@ type ModelListParams struct {
 	Cursor          *string                      `json:"cursor,omitempty"`
 	Prefix          *string                      `json:"prefix,omitempty"`
 	Query           *string                      `json:"query,omitempty"`
+	Type            *ModelServiceListModelsType  `json:"type,omitempty"`
 	State           *ModelServiceListModelsState `json:"state,omitempty"`
 	AIProviderKeyID *string                      `json:"aiProviderKeyId,omitempty"`
 	IsAssigned      *bool                        `json:"isAssigned,omitempty"`
@@ -82,6 +83,11 @@ func (b *ModelListBuilder) Prefix(v string) *ModelListBuilder {
 
 func (b *ModelListBuilder) Query(v string) *ModelListBuilder {
 	b.params.Query = &v
+	return b
+}
+
+func (b *ModelListBuilder) Type(v ModelServiceListModelsType) *ModelListBuilder {
+	b.params.Type = &v
 	return b
 }
 
@@ -329,6 +335,9 @@ func (s *modelsService) List(ctx context.Context, params *ModelListParams, opts 
 	}
 	if params.Query != nil {
 		q.Set("query", (*params.Query))
+	}
+	if params.Type != nil {
+		q.Set("type", string(*params.Type))
 	}
 	if params.State != nil {
 		q.Set("state", string(*params.State))

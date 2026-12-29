@@ -1,0 +1,42 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": {
+          "metadata": {
+            "name": "sample"
+          },
+          "spec": {
+            "modelConfigs": [
+              {
+                "modelId": "sample"
+              }
+            ],
+            "rubric": {
+              "criterion": "sample",
+              "flagBelow": 1,
+              "levels": [
+                {
+                  "description": "sample",
+                  "name": "sample"
+                }
+              ]
+            },
+            "trigger": {
+              "type": "TYPE_MANUAL"
+            }
+          },
+          "updateMask": "sample"
+        },
+        "method": "PATCH",
+        "path": "/v1/workspaces/sample/agents/sample/judges/sample",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"info\":{\"agentId\":\"sample\",\"models\":[{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"}]},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"modelConfigs\":[{\"modelId\":\"sample\"}],\"rubric\":{\"criterion\":\"sample\",\"flagBelow\":1,\"levels\":[{\"description\":\"sample\",\"name\":\"sample\"}]},\"trigger\":{\"type\":\"TYPE_MANUAL\"}},\"state\":\"STATE_DISABLED\"}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

@@ -291,6 +291,49 @@ Unpublish an agent
 client.Agents().Unpublish(ctx context.Context, id string, params *AgentUnpublishParams, opts ...RequestOption) (*Agent, error)
 ```
 
+## agents.judges
+
+List agent judges
+
+```go
+client.Agents().Judges().List(ctx context.Context, params *AgentJudgeListParams, opts ...RequestOption) (*Page[AgentJudge], error)
+```
+Create an agent judge
+
+```go
+client.Agents().Judges().Create(ctx context.Context, params *AgentJudgeCreateParams, opts ...RequestOption) (*AgentJudge, error)
+```
+Get an agent judge
+
+```go
+client.Agents().Judges().Retrieve(ctx context.Context, id string, params *AgentJudgeRetrieveParams, opts ...RequestOption) (*AgentJudge, error)
+```
+Update an agent judge
+
+```go
+client.Agents().Judges().Update(ctx context.Context, id string, params *AgentJudgeUpdateParams, opts ...RequestOption) (*AgentJudge, error)
+```
+Run an enabled judge on an objective
+
+```go
+client.Agents().Judges().Run(ctx context.Context, id string, params *AgentJudgeRunParams, opts ...RequestOption) (*RunAgentJudgeResponse, error)
+```
+Archive an agent judge
+
+```go
+client.Agents().Judges().Archive(ctx context.Context, id string, params *AgentJudgeArchiveParams, opts ...RequestOption) (*AgentJudge, error)
+```
+Disable an agent judge
+
+```go
+client.Agents().Judges().Disable(ctx context.Context, id string, params *AgentJudgeDisableParams, opts ...RequestOption) (*AgentJudge, error)
+```
+Enable an agent judge
+
+```go
+client.Agents().Judges().Enable(ctx context.Context, id string, params *AgentJudgeEnableParams, opts ...RequestOption) (*AgentJudge, error)
+```
+
 ## agents.schedules
 
 List schedules

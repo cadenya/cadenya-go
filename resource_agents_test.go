@@ -105,6 +105,9 @@ func (s *AgentsSuite) TestListFeedback() {
 		CreatedAfter(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)).
 		CreatedBefore(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)).
 		Labels("sample").
+		SubmittedByType(cadenya.AgentServiceListAgentFeedbackSubmittedByType("PROFILE_TYPE_USER")).
+		JudgeID("sample").
+		ReviewableOnly(true).
 		IncludeInfo(true).
 		ToParams())
 	s.Require().NoError(err)
@@ -126,6 +129,9 @@ func (s *AgentsSuite) TestListFeedback() {
 			CreatedAfter(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)).
 			CreatedBefore(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)).
 			Labels("sample").
+			SubmittedByType(cadenya.AgentServiceListAgentFeedbackSubmittedByType("PROFILE_TYPE_USER")).
+			JudgeID("sample").
+			ReviewableOnly(true).
 			IncludeInfo(true).
 			ToParams())
 		s.Require().NoError(err)
