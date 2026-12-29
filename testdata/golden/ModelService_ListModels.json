@@ -35,6 +35,9 @@
           ],
           "state": [
             "STATE_ENABLED"
+          ],
+          "type": [
+            "TYPE_LLM"
           ]
         }
       },
@@ -79,6 +82,9 @@
           ],
           "state": [
             "STATE_ENABLED"
+          ],
+          "type": [
+            "TYPE_LLM"
           ]
         }
       },

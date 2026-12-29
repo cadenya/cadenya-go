@@ -12,6 +12,9 @@
           "includeInfo": [
             "true"
           ],
+          "judgementFeedbackId": [
+            "sample"
+          ],
           "labels": [
             "sample"
           ],
@@ -46,6 +49,9 @@
           ],
           "includeInfo": [
             "true"
+          ],
+          "judgementFeedbackId": [
+            "sample"
           ],
           "labels": [
             "sample"

@@ -55,6 +55,7 @@ func (s *ModelsSuite) TestList() {
 		Cursor("sample").
 		Prefix("sample").
 		Query("sample").
+		Type(cadenya.ModelServiceListModelsType("TYPE_LLM")).
 		State(cadenya.ModelServiceListModelsState("STATE_ENABLED")).
 		AIProviderKeyID("sample").
 		IsAssigned(true).
@@ -77,6 +78,7 @@ func (s *ModelsSuite) TestList() {
 			Cursor("sample").
 			Prefix("sample").
 			Query("sample").
+			Type(cadenya.ModelServiceListModelsType("TYPE_LLM")).
 			State(cadenya.ModelServiceListModelsState("STATE_ENABLED")).
 			AIProviderKeyID("sample").
 			IsAssigned(true).

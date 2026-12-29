@@ -1,0 +1,20 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": {
+          "objectiveId": "sample",
+          "requestId": "sample"
+        },
+        "method": "POST",
+        "path": "/v1/workspaces/sample/agents/sample/judges/sample/run",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"workflowId\":\"sample\"}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

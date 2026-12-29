@@ -302,7 +302,7 @@ func main() {
 		return err
 	})
 	run("AgentService_ListAgentFeedback", func() error {
-		page, err := client.Agents().ListFeedback(ctx, "sample", decode[sdk.AgentListFeedbackParams](`{"agentVariationId":"sample","createdAfter":"2026-01-01T00:00:00Z","createdBefore":"2026-01-01T00:00:00Z","cursor":"sample","includeInfo":true,"labels":"sample","limit":1,"query":"sample","sentiment":"FEEDBACK_SENTIMENT_POSITIVE","workspaceId":"sample"}`))
+		page, err := client.Agents().ListFeedback(ctx, "sample", decode[sdk.AgentListFeedbackParams](`{"agentVariationId":"sample","createdAfter":"2026-01-01T00:00:00Z","createdBefore":"2026-01-01T00:00:00Z","cursor":"sample","includeInfo":true,"judgeId":"sample","labels":"sample","limit":1,"query":"sample","reviewableOnly":true,"sentiment":"FEEDBACK_SENTIMENT_POSITIVE","submittedByType":"PROFILE_TYPE_USER","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -354,6 +354,48 @@ func main() {
 	})
 	run("AgentService_UnpublishAgent", func() error {
 		_, err := client.Agents().Unpublish(ctx, "sample", decode[sdk.AgentUnpublishParams](`{"workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_ListAgentJudges", func() error {
+		page, err := client.Agents().Judges().List(ctx, decode[sdk.AgentJudgeListParams](`{"agentId":"sample","cursor":"sample","includeArchived":true,"labels":"sample","limit":1,"query":"sample","sortOrder":"sample","workspaceId":"sample"}`))
+		if err != nil {
+			return err
+		}
+		items, err := page.All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != 2 {
+			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
+		}
+		return nil
+	})
+	run("AgentJudgeService_CreateAgentJudge", func() error {
+		_, err := client.Agents().Judges().Create(ctx, decode[sdk.AgentJudgeCreateParams](`{"agentId":"sample","metadata":{"name":"sample"},"spec":{"modelConfigs":[{"modelId":"sample"}],"rubric":{"criterion":"sample","flagBelow":1,"levels":[{"description":"sample","name":"sample"}]},"trigger":{"type":"TYPE_MANUAL"}},"workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_GetAgentJudge", func() error {
+		_, err := client.Agents().Judges().Retrieve(ctx, "sample", decode[sdk.AgentJudgeRetrieveParams](`{"agentId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_UpdateAgentJudge", func() error {
+		_, err := client.Agents().Judges().Update(ctx, "sample", decode[sdk.AgentJudgeUpdateParams](`{"agentId":"sample","metadata":{"name":"sample"},"spec":{"modelConfigs":[{"modelId":"sample"}],"rubric":{"criterion":"sample","flagBelow":1,"levels":[{"description":"sample","name":"sample"}]},"trigger":{"type":"TYPE_MANUAL"}},"updateMask":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_RunAgentJudge", func() error {
+		_, err := client.Agents().Judges().Run(ctx, "sample", decode[sdk.AgentJudgeRunParams](`{"agentId":"sample","objectiveId":"sample","requestId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_ArchiveAgentJudge", func() error {
+		_, err := client.Agents().Judges().Archive(ctx, "sample", decode[sdk.AgentJudgeArchiveParams](`{"agentId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_DisableAgentJudge", func() error {
+		_, err := client.Agents().Judges().Disable(ctx, "sample", decode[sdk.AgentJudgeDisableParams](`{"agentId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentJudgeService_EnableAgentJudge", func() error {
+		_, err := client.Agents().Judges().Enable(ctx, "sample", decode[sdk.AgentJudgeEnableParams](`{"agentId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("AgentScheduleService_ListAgentSchedules", func() error {
@@ -509,7 +551,7 @@ func main() {
 		return err
 	})
 	run("ModelService_ListModels", func() error {
-		page, err := client.Models().List(ctx, decode[sdk.ModelListParams](`{"aiProviderKeyId":"sample","cursor":"sample","includeInfo":true,"isAssigned":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","sortOrder":"sample","state":"STATE_ENABLED","workspaceId":"sample"}`))
+		page, err := client.Models().List(ctx, decode[sdk.ModelListParams](`{"aiProviderKeyId":"sample","cursor":"sample","includeInfo":true,"isAssigned":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","sortOrder":"sample","state":"STATE_ENABLED","type":"TYPE_LLM","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -662,7 +704,7 @@ func main() {
 		return err
 	})
 	run("ObjectiveService_ListObjectiveEvents", func() error {
-		page, err := client.Objectives().ListEvents(ctx, "sample", decode[sdk.ObjectiveListEventsParams](`{"cursor":"sample","includeInfo":true,"labels":"sample","limit":1,"sinceEventId":"sample","sortOrder":"sample","windowId":"sample","workspaceId":"sample"}`))
+		page, err := client.Objectives().ListEvents(ctx, "sample", decode[sdk.ObjectiveListEventsParams](`{"cursor":"sample","includeInfo":true,"judgementFeedbackId":"sample","labels":"sample","limit":1,"sinceEventId":"sample","sortOrder":"sample","windowId":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}

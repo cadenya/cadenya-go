@@ -648,6 +648,60 @@ type AgentInfo struct {
 	CreatedBy      *Profile `json:"createdBy,omitempty"`
 }
 
+type AgentJudgeState string
+
+const (
+	AgentJudgeStateStateUnspecified AgentJudgeState = "STATE_UNSPECIFIED"
+	AgentJudgeStateStateDisabled    AgentJudgeState = "STATE_DISABLED"
+	AgentJudgeStateStateEnabled     AgentJudgeState = "STATE_ENABLED"
+	AgentJudgeStateStateArchived    AgentJudgeState = "STATE_ARCHIVED"
+)
+
+type AgentJudge struct {
+	Metadata *ResourceMetadata `json:"metadata"`
+	Spec     *AgentJudgeSpec   `json:"spec"`
+	Info     *AgentJudgeInfo   `json:"info"`
+	State    AgentJudgeState   `json:"state"`
+}
+
+type AgentJudgeInfo struct {
+	AgentID string             `json:"agentId"`
+	Models  []ResourceMetadata `json:"models"`
+}
+
+type AgentJudgeRubric struct {
+	Criterion     string                   `json:"criterion"`
+	NotApplicable *string                  `json:"notApplicable,omitempty"`
+	Levels        []AgentJudgeRubric_Level `json:"levels"`
+	FlagBelow     int32                    `json:"flagBelow"`
+}
+
+type AgentJudgeRubric_Level struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+type AgentJudgeSpec struct {
+	Trigger      *AgentJudgeTrigger               `json:"trigger"`
+	Rubric       *AgentJudgeRubric                `json:"rubric"`
+	ModelConfigs []AgentVariationSpec_ModelConfig `json:"modelConfigs"`
+}
+
+type AgentJudgeTriggerType string
+
+const (
+	AgentJudgeTriggerTypeTypeUnspecified AgentJudgeTriggerType = "TYPE_UNSPECIFIED"
+	AgentJudgeTriggerTypeTypeManual      AgentJudgeTriggerType = "TYPE_MANUAL"
+	AgentJudgeTriggerTypeTypeIdle        AgentJudgeTriggerType = "TYPE_IDLE"
+)
+
+type AgentJudgeTrigger struct {
+	Type               AgentJudgeTriggerType `json:"type"`
+	SamplingPercentage *float64              `json:"samplingPercentage,omitempty"`
+	// Automatic runs only. Defaults to one per judge and source objective.
+	MaxJudgementsPerObjective *int32 `json:"maxJudgementsPerObjective,omitempty"`
+}
+
 // Output only. Pools are created INACTIVE. Use :activate, :deactivate,
 //
 //	:archive, and :unarchive to transition states. Unarchive returns INACTIVE.
@@ -961,6 +1015,9 @@ type AgentSpec struct {
 	//  destinations. An objective keeps the setting its agent had when the
 	//  objective was created.
 	Telemetry *AgentTelemetryConfig `json:"telemetry,omitempty"`
+	// Continuous time in WAITING before an objective becomes IDLE.
+	//  Defaults to three hours. Each objective keeps its creation-time setting.
+	ObjectiveIdleTimeout *string `json:"objectiveIdleTimeout,omitempty"`
 }
 
 // How much content spans carry. Defaults to CONTENT_CAPTURE_METADATA.
@@ -1223,6 +1280,12 @@ type ApproveToolCallRequest struct {
 	ObjectiveID *string `json:"objectiveId,omitempty"`
 	// The ID of the tool call to approve
 	ToolCallID *string `json:"toolCallId,omitempty"`
+}
+
+type ArchiveAgentJudgeRequest struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	AgentID     *string `json:"agentId,omitempty"`
+	ID          *string `json:"id,omitempty"`
 }
 
 // Archive an active or inactive pool, preserving membership and assignments.
@@ -1532,6 +1595,10 @@ type Capability_StopSequences struct {
 type Capability_Streaming struct {
 }
 
+// Native JSON Schema response formatting for objective output.
+type Capability_StructuredOutput struct {
+}
+
 // Sampling temperature (ModelConfig.temperature).
 type Capability_Temperature struct {
 }
@@ -1582,7 +1649,7 @@ type ClientTools struct {
 	Definitions []ClientToolDefinition `json:"definitions"`
 }
 
-// Compact objective request. Compaction is queued for a busy agent loop and starts immediately for a waiting objective.
+// Compact objective request. Compaction is queued for a busy agent loop and starts immediately for a waiting or idle objective.
 type CompactObjectiveRequest struct {
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	// The ID of the objective. Supports "external_id:" prefix for external IDs.
@@ -1716,7 +1783,7 @@ type ContinueObjectiveRequest struct {
 	// The user message to send to the objective.
 	Message string `json:"message"`
 	// When false, the objective must be waiting and the message is sent immediately.
-	//  When true, a waiting objective still receives the message immediately; an
+	//  When true, a waiting or idle objective still receives the message immediately; an
 	//  objective whose agent loop is busy queues it instead, and the agent picks it
 	//  up before its next assistant turn. Queued messages can be listed and removed
 	//  until then.
@@ -1815,6 +1882,13 @@ type CreateAccountResourceMetadata struct {
 	//  prefix (e.g. "cadenya.com/") of at most 253 characters.
 	//  Examples: {"environment": "production", "team": "platform", "version": "v2"}
 	Labels map[string]string `json:"labels,omitempty"`
+}
+
+type CreateAgentJudgeRequest struct {
+	WorkspaceID *string                 `json:"workspaceId,omitempty"`
+	AgentID     *string                 `json:"agentId,omitempty"`
+	Metadata    *CreateResourceMetadata `json:"metadata"`
+	Spec        *AgentJudgeSpec         `json:"spec"`
 }
 
 // Create a pool in INACTIVE state. Validate and persist membership atomically.
@@ -2480,6 +2554,12 @@ type DisableAPIKeyRequest struct {
 	ID *string `json:"id,omitempty"`
 }
 
+type DisableAgentJudgeRequest struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	AgentID     *string `json:"agentId,omitempty"`
+	ID          *string `json:"id,omitempty"`
+}
+
 // Disable model request
 type DisableModelRequest struct {
 	// Workspace ID.
@@ -2508,6 +2588,12 @@ type EnableAPIKeyRequest struct {
 	ID *string `json:"id,omitempty"`
 }
 
+type EnableAgentJudgeRequest struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	AgentID     *string `json:"agentId,omitempty"`
+	ID          *string `json:"id,omitempty"`
+}
+
 // Enable model request
 type EnableModelRequest struct {
 	// Workspace ID.
@@ -2521,6 +2607,17 @@ type EnableTelemetryDestinationRequest struct {
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 	// The destination to enable.
 	ID *string `json:"id,omitempty"`
+}
+
+type FeedbackJudgement struct {
+	// Judge and rubric revision that produced this feedback.
+	JudgeID  *string `json:"judgeId,omitempty"`
+	Revision *string `json:"revision,omitempty"`
+	// Level name from the rubric at the time of judgement.
+	LevelName *string `json:"levelName,omitempty"`
+	// Source window and inclusive objective event sequence used for scoring.
+	WindowID *string `json:"windowId,omitempty"`
+	Cutoff   *int32  `json:"cutoff,omitempty"`
 }
 
 // FeedbackSubmitted reports that feedback was submitted for the objective. It
@@ -2578,6 +2675,11 @@ type ListAccountWorkspacesResponse struct {
 type ListAgentFeedbackResponse struct {
 	Items      []ObjectiveFeedback `json:"items"`
 	Pagination *PageModel          `json:"pagination,omitempty"`
+}
+
+type ListAgentJudgesResponse struct {
+	Items      []AgentJudge `json:"items"`
+	Pagination *PageModel   `json:"pagination,omitempty"`
 }
 
 // List agent pools response
@@ -3126,14 +3228,25 @@ type ModelPricingOverride struct {
 	CachedInputPricePerMillionTokens *string `json:"cachedInputPricePerMillionTokens,omitempty"`
 }
 
+// Defaults to TYPE_LLM. Only language models can run agent variations.
+type ModelSpecType string
+
+const (
+	ModelSpecTypeTypeUnspecified ModelSpecType = "TYPE_UNSPECIFIED"
+	ModelSpecTypeTypeLlm         ModelSpecType = "TYPE_LLM"
+	ModelSpecTypeTypeDecision    ModelSpecType = "TYPE_DECISION"
+)
+
 type ModelSpec struct {
+	// Defaults to TYPE_LLM. Only language models can run agent variations.
+	Type *ModelSpecType `json:"type,omitempty"`
 	// The model provider (e.g., "anthropic", "openai", "google")
 	Provider string `json:"provider"`
 	// The model family (e.g., "claude-sonnet-4.6", "gpt-5.4", "gemini-2.5-flash")
 	Family string `json:"family"`
-	// Maximum number of input tokens the model supports
+	// Maximum input tokens. Required for LLMs, zero if unknown for decision models.
 	MaxInputTokens int32 `json:"maxInputTokens"`
-	// Maximum number of output tokens the model can generate
+	// Maximum output tokens. Required for LLMs, zero if unused for decision models.
 	MaxOutputTokens int32 `json:"maxOutputTokens"`
 	// Cost per million input tokens in cents (e.g., 300 = $3.00). On reads this
 	//  is the effective price: the catalog price unless
@@ -3158,8 +3271,8 @@ type ModelSpec struct {
 	//  provider spells it: an OpenAI model name, a Vertex publisher model
 	//  resource, a Bedrock inference-profile ID or ARN, or an OpenAI-compatible
 	//  endpoint's model ID. Distinct from metadata.external_id, which is
-	//  Cadenya's slug. Verified with a minimal provider completion on creation
-	//  and whenever the identifier changes.
+	//  Cadenya's slug. Language models are verified with a minimal completion
+	//  on creation and whenever the identifier changes.
 	ProviderModelID string `json:"providerModelId"`
 }
 
@@ -3180,6 +3293,7 @@ type ModelSpec_Capability struct {
 	Caching              *ModelSpec_Capability_Caching              `json:"-"`
 	Streaming            *ModelSpec_Capability_Streaming            `json:"-"`
 	MidConversationTools *ModelSpec_Capability_MidConversationTools `json:"-"`
+	StructuredOutput     *ModelSpec_Capability_StructuredOutput     `json:"-"`
 }
 
 func (u ModelSpec_Capability) MarshalJSON() ([]byte, error) {
@@ -3219,6 +3333,10 @@ func (u ModelSpec_Capability) MarshalJSON() ([]byte, error) {
 	}
 	if u.MidConversationTools != nil {
 		chosen = u.MidConversationTools
+		count++
+	}
+	if u.StructuredOutput != nil {
+		chosen = u.StructuredOutput
 		count++
 	}
 	if count == 0 {
@@ -3284,6 +3402,12 @@ func NewModelSpec_CapabilityMidConversationTools(v ModelSpec_Capability_MidConve
 	return ModelSpec_Capability{MidConversationTools: &v}
 }
 
+// NewModelSpec_CapabilityStructuredOutput returns a ModelSpec_Capability with the StructuredOutput variant selected.
+func NewModelSpec_CapabilityStructuredOutput(v ModelSpec_Capability_StructuredOutput) ModelSpec_Capability {
+	v.Type = "structuredOutput"
+	return ModelSpec_Capability{StructuredOutput: &v}
+}
+
 func (u *ModelSpec_Capability) UnmarshalJSON(data []byte) error {
 	*u = ModelSpec_Capability{}
 	var probe struct {
@@ -3323,6 +3447,9 @@ func (u *ModelSpec_Capability) UnmarshalJSON(data []byte) error {
 	case "midConversationTools":
 		u.MidConversationTools = new(ModelSpec_Capability_MidConversationTools)
 		return json.Unmarshal(data, u.MidConversationTools)
+	case "structuredOutput":
+		u.StructuredOutput = new(ModelSpec_Capability_StructuredOutput)
+		return json.Unmarshal(data, u.StructuredOutput)
 	}
 	return fmt.Errorf("ModelSpec_Capability: unknown type %q", probe.Tag)
 }
@@ -3416,6 +3543,7 @@ const (
 	ObjectiveStateObjectiveStateFinalized    ObjectiveState = "OBJECTIVE_STATE_FINALIZED"
 	ObjectiveStateObjectiveStateTimedOut     ObjectiveState = "OBJECTIVE_STATE_TIMED_OUT"
 	ObjectiveStateObjectiveStateInterrupting ObjectiveState = "OBJECTIVE_STATE_INTERRUPTING"
+	ObjectiveStateObjectiveStateIdle         ObjectiveState = "OBJECTIVE_STATE_IDLE"
 )
 
 // How far this objective's pinned parameters and system prompt data travel
@@ -4150,6 +4278,9 @@ type ObjectiveFeedbackData struct {
 }
 
 type ObjectiveFeedbackInfo struct {
+	// Present for scored judge feedback when include_info is requested.
+	Judgement  *FeedbackJudgement `json:"judgement,omitempty"`
+	Reviewable *bool              `json:"reviewable,omitempty"`
 	// The profile that submitted the feedback
 	SubmittedBy *Profile `json:"submittedBy"`
 	// The objective the feedback was submitted for.
@@ -4444,6 +4575,7 @@ const (
 	ObjectiveStateChangedFromStateObjectiveStateFinalized    ObjectiveStateChangedFromState = "OBJECTIVE_STATE_FINALIZED"
 	ObjectiveStateChangedFromStateObjectiveStateTimedOut     ObjectiveStateChangedFromState = "OBJECTIVE_STATE_TIMED_OUT"
 	ObjectiveStateChangedFromStateObjectiveStateInterrupting ObjectiveStateChangedFromState = "OBJECTIVE_STATE_INTERRUPTING"
+	ObjectiveStateChangedFromStateObjectiveStateIdle         ObjectiveStateChangedFromState = "OBJECTIVE_STATE_IDLE"
 )
 
 // The state after this write.
@@ -4459,6 +4591,7 @@ const (
 	ObjectiveStateChangedToStateObjectiveStateFinalized    ObjectiveStateChangedToState = "OBJECTIVE_STATE_FINALIZED"
 	ObjectiveStateChangedToStateObjectiveStateTimedOut     ObjectiveStateChangedToState = "OBJECTIVE_STATE_TIMED_OUT"
 	ObjectiveStateChangedToStateObjectiveStateInterrupting ObjectiveStateChangedToState = "OBJECTIVE_STATE_INTERRUPTING"
+	ObjectiveStateChangedToStateObjectiveStateIdle         ObjectiveStateChangedToState = "OBJECTIVE_STATE_IDLE"
 )
 
 // ObjectiveStateChanged is written every time the objective's lifecycle state
@@ -4881,6 +5014,7 @@ const (
 	ProfileSpecTypeProfileTypeUser        ProfileSpecType = "PROFILE_TYPE_USER"
 	ProfileSpecTypeProfileTypeAPIKey      ProfileSpecType = "PROFILE_TYPE_API_KEY"
 	ProfileSpecTypeProfileTypeSystem      ProfileSpecType = "PROFILE_TYPE_SYSTEM"
+	ProfileSpecTypeProfileTypeJudge       ProfileSpecType = "PROFILE_TYPE_JUDGE"
 )
 
 // Configuration for a profile.
@@ -5352,6 +5486,7 @@ type RevisionSnapshot struct {
 	AgentSchedule        *RevisionSnapshot_AgentSchedule        `json:"-"`
 	Model                *RevisionSnapshot_Model                `json:"-"`
 	TelemetryDestination *RevisionSnapshot_TelemetryDestination `json:"-"`
+	AgentJudge           *RevisionSnapshot_AgentJudge           `json:"-"`
 }
 
 func (u RevisionSnapshot) MarshalJSON() ([]byte, error) {
@@ -5419,6 +5554,10 @@ func (u RevisionSnapshot) MarshalJSON() ([]byte, error) {
 	}
 	if u.TelemetryDestination != nil {
 		chosen = u.TelemetryDestination
+		count++
+	}
+	if u.AgentJudge != nil {
+		chosen = u.AgentJudge
 		count++
 	}
 	if count == 0 {
@@ -5526,6 +5665,12 @@ func NewRevisionSnapshotTelemetryDestination(v RevisionSnapshot_TelemetryDestina
 	return RevisionSnapshot{TelemetryDestination: &v}
 }
 
+// NewRevisionSnapshotAgentJudge returns a RevisionSnapshot with the AgentJudge variant selected.
+func NewRevisionSnapshotAgentJudge(v RevisionSnapshot_AgentJudge) RevisionSnapshot {
+	v.Type = "agentJudge"
+	return RevisionSnapshot{AgentJudge: &v}
+}
+
 func (u *RevisionSnapshot) UnmarshalJSON(data []byte) error {
 	*u = RevisionSnapshot{}
 	var probe struct {
@@ -5586,6 +5731,9 @@ func (u *RevisionSnapshot) UnmarshalJSON(data []byte) error {
 	case "telemetryDestination":
 		u.TelemetryDestination = new(RevisionSnapshot_TelemetryDestination)
 		return json.Unmarshal(data, u.TelemetryDestination)
+	case "agentJudge":
+		u.AgentJudge = new(RevisionSnapshot_AgentJudge)
+		return json.Unmarshal(data, u.AgentJudge)
 	}
 	return fmt.Errorf("RevisionSnapshot: unknown type %q", probe.Tag)
 }
@@ -5611,6 +5759,19 @@ type RotateChallengeTokenResponse struct {
 // Response containing the newly generated webhook signing secret.
 type RotateWebhookEventsHMACSecretResponse struct {
 	WebhookEventsHMACSecret string `json:"webhookEventsHmacSecret"`
+}
+
+type RunAgentJudgeRequest struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+	AgentID     *string `json:"agentId,omitempty"`
+	ID          *string `json:"id,omitempty"`
+	ObjectiveID string  `json:"objectiveId"`
+	// Reuse for retries of one manual judgement.
+	RequestID string `json:"requestId"`
+}
+
+type RunAgentJudgeResponse struct {
+	WorkflowID string `json:"workflowId"`
 }
 
 // Calendar is a wall-clock rule. Empty field-list semantics:
@@ -7928,6 +8089,16 @@ type UpdateAccountResourceMetadata struct {
 	Labels map[string]string `json:"labels,omitempty"`
 }
 
+type UpdateAgentJudgeRequest struct {
+	WorkspaceID *string                 `json:"workspaceId,omitempty"`
+	AgentID     *string                 `json:"agentId,omitempty"`
+	ID          *string                 `json:"id,omitempty"`
+	Metadata    *UpdateResourceMetadata `json:"metadata,omitempty"`
+	Spec        *AgentJudgeSpec         `json:"spec,omitempty"`
+	// Replace metadata fields or complete trigger, rubric and modelConfigs sections.
+	UpdateMask string `json:"updateMask"`
+}
+
 // Update agent pool request
 type UpdateAgentPoolRequest struct {
 	// Workspace ID.
@@ -8058,7 +8229,7 @@ type UpdateMemoryLayerRequest struct {
 
 // Update model request. update_mask must list leaf paths: metadata.name,
 //
-//	metadata.external_id, metadata.labels, spec.provider_model_id,
+//	metadata.external_id, metadata.labels, spec.type, spec.provider_model_id,
 //	spec.provider, spec.family, spec.max_input_tokens, spec.max_output_tokens,
 //	spec.capabilities, pricing_override.input_price_per_million_tokens,
 //	pricing_override.output_price_per_million_tokens, and
@@ -8952,12 +9123,6 @@ type RemoteSecretResponse struct {
 	CacheTtl *int32 `json:"cacheTtl,omitempty"`
 }
 
-type NotificationDestination_Email struct {
-	Type string `json:"type"`
-	// Sends an email.
-	Email *EmailNotificationDestination `json:"email"`
-}
-
 type VariationAssignment_ToolID struct {
 	Type string `json:"type"`
 	// Canonical tool ID.
@@ -8980,6 +9145,12 @@ type VariationAssignment_AgentPoolID struct {
 	Type string `json:"type"`
 	// Canonical agent pool ID. Attaches the pool as a single callable target.
 	AgentPoolID string `json:"agentPoolId"`
+}
+
+type NotificationDestination_Email struct {
+	Type string `json:"type"`
+	// Sends an email.
+	Email *EmailNotificationDestination `json:"email"`
 }
 
 type ObjectiveToolCallResult_ContentBlock_Text struct {
@@ -9711,6 +9882,11 @@ type ModelSpec_Capability_MidConversationTools struct {
 	MidConversationTools *Capability_MidConversationTools `json:"midConversationTools"`
 }
 
+type ModelSpec_Capability_StructuredOutput struct {
+	Type             string                       `json:"type"`
+	StructuredOutput *Capability_StructuredOutput `json:"structuredOutput"`
+}
+
 type CreateAndStreamObjectiveResponse_Objective struct {
 	Type string `json:"type"`
 	// The objective. Sent exactly once, as the first message. On a repeated
@@ -9807,6 +9983,11 @@ type RevisionSnapshot_TelemetryDestination struct {
 	TelemetryDestination *TelemetryDestination `json:"telemetryDestination"`
 }
 
+type RevisionSnapshot_AgentJudge struct {
+	Type       string      `json:"type"`
+	AgentJudge *AgentJudge `json:"agentJudge"`
+}
+
 // TOKEN_EXPIRED identifies access-token expiry beyond the 60-second clock-skew tolerance. That token cannot renew; use already-installed newer credentials or require explicit app reauthentication. SESSION_* reasons are terminal. Never infer renewability from HTTP status alone.
 type WidgetSessionErrorReason string
 
@@ -9858,6 +10039,16 @@ const (
 	AgentServiceListAgentFeedbackSentimentFeedbackSentimentUnspecified AgentServiceListAgentFeedbackSentiment = "FEEDBACK_SENTIMENT_UNSPECIFIED"
 	AgentServiceListAgentFeedbackSentimentFeedbackSentimentPositive    AgentServiceListAgentFeedbackSentiment = "FEEDBACK_SENTIMENT_POSITIVE"
 	AgentServiceListAgentFeedbackSentimentFeedbackSentimentNegative    AgentServiceListAgentFeedbackSentiment = "FEEDBACK_SENTIMENT_NEGATIVE"
+)
+
+type AgentServiceListAgentFeedbackSubmittedByType string
+
+const (
+	AgentServiceListAgentFeedbackSubmittedByTypeProfileTypeUnspecified AgentServiceListAgentFeedbackSubmittedByType = "PROFILE_TYPE_UNSPECIFIED"
+	AgentServiceListAgentFeedbackSubmittedByTypeProfileTypeUser        AgentServiceListAgentFeedbackSubmittedByType = "PROFILE_TYPE_USER"
+	AgentServiceListAgentFeedbackSubmittedByTypeProfileTypeAPIKey      AgentServiceListAgentFeedbackSubmittedByType = "PROFILE_TYPE_API_KEY"
+	AgentServiceListAgentFeedbackSubmittedByTypeProfileTypeSystem      AgentServiceListAgentFeedbackSubmittedByType = "PROFILE_TYPE_SYSTEM"
+	AgentServiceListAgentFeedbackSubmittedByTypeProfileTypeJudge       AgentServiceListAgentFeedbackSubmittedByType = "PROFILE_TYPE_JUDGE"
 )
 
 // How the skill runs on this variation. Unset means inline.
@@ -9915,6 +10106,14 @@ const (
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeFeedbackSubmitted        AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"
 )
 
+type ModelServiceListModelsType string
+
+const (
+	ModelServiceListModelsTypeTypeUnspecified ModelServiceListModelsType = "TYPE_UNSPECIFIED"
+	ModelServiceListModelsTypeTypeLlm         ModelServiceListModelsType = "TYPE_LLM"
+	ModelServiceListModelsTypeTypeDecision    ModelServiceListModelsType = "TYPE_DECISION"
+)
+
 type ModelServiceListModelsState string
 
 const (
@@ -9935,6 +10134,7 @@ const (
 	ObjectiveServiceListObjectivesStateObjectiveStateFinalized    ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_FINALIZED"
 	ObjectiveServiceListObjectivesStateObjectiveStateTimedOut     ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_TIMED_OUT"
 	ObjectiveServiceListObjectivesStateObjectiveStateInterrupting ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_INTERRUPTING"
+	ObjectiveServiceListObjectivesStateObjectiveStateIdle         ObjectiveServiceListObjectivesState = "OBJECTIVE_STATE_IDLE"
 )
 
 // Whether the sub-agents this objective starts receive its
@@ -10267,6 +10467,21 @@ type AgentInfoParam struct {
 	CreatedBy *ProfileParam `json:"createdBy,omitempty"`
 }
 
+// AgentJudgeParam is the request-direction view of AgentJudge:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentJudgeParam struct {
+	Metadata *ResourceMetadataParam `json:"metadata"`
+	Spec     *AgentJudgeSpec        `json:"spec"`
+	Info     *AgentJudgeInfoParam   `json:"info"`
+}
+
+// AgentJudgeInfoParam is the request-direction view of AgentJudgeInfo:
+// server-owned (readOnly) fields are not accepted as input.
+type AgentJudgeInfoParam struct {
+	AgentID string                  `json:"agentId"`
+	Models  []ResourceMetadataParam `json:"models"`
+}
+
 // AgentPoolParam is the request-direction view of AgentPool:
 // server-owned (readOnly) fields are not accepted as input.
 type AgentPoolParam struct {
@@ -10546,6 +10761,7 @@ type RevisionSnapshotParam struct {
 	AgentSchedule        *RevisionSnapshot_AgentScheduleParam        `json:"-"`
 	Model                *RevisionSnapshot_ModelParam                `json:"-"`
 	TelemetryDestination *RevisionSnapshot_TelemetryDestinationParam `json:"-"`
+	AgentJudge           *RevisionSnapshot_AgentJudgeParam           `json:"-"`
 }
 
 func (u RevisionSnapshotParam) MarshalJSON() ([]byte, error) {
@@ -10613,6 +10829,10 @@ func (u RevisionSnapshotParam) MarshalJSON() ([]byte, error) {
 	}
 	if u.TelemetryDestination != nil {
 		chosen = u.TelemetryDestination
+		count++
+	}
+	if u.AgentJudge != nil {
+		chosen = u.AgentJudge
 		count++
 	}
 	if count == 0 {
@@ -10720,6 +10940,12 @@ func NewRevisionSnapshotParamTelemetryDestination(v RevisionSnapshot_TelemetryDe
 	return RevisionSnapshotParam{TelemetryDestination: &v}
 }
 
+// NewRevisionSnapshotParamAgentJudge returns a RevisionSnapshotParam with the AgentJudge variant selected.
+func NewRevisionSnapshotParamAgentJudge(v RevisionSnapshot_AgentJudgeParam) RevisionSnapshotParam {
+	v.Type = "agentJudge"
+	return RevisionSnapshotParam{AgentJudge: &v}
+}
+
 func (u *RevisionSnapshotParam) UnmarshalJSON(data []byte) error {
 	*u = RevisionSnapshotParam{}
 	var probe struct {
@@ -10780,6 +11006,9 @@ func (u *RevisionSnapshotParam) UnmarshalJSON(data []byte) error {
 	case "telemetryDestination":
 		u.TelemetryDestination = new(RevisionSnapshot_TelemetryDestinationParam)
 		return json.Unmarshal(data, u.TelemetryDestination)
+	case "agentJudge":
+		u.AgentJudge = new(RevisionSnapshot_AgentJudgeParam)
+		return json.Unmarshal(data, u.AgentJudge)
 	}
 	return fmt.Errorf("RevisionSnapshotParam: unknown type %q", probe.Tag)
 }
@@ -11225,4 +11454,11 @@ type RevisionSnapshot_ModelParam struct {
 type RevisionSnapshot_TelemetryDestinationParam struct {
 	Type                 string                     `json:"type"`
 	TelemetryDestination *TelemetryDestinationParam `json:"telemetryDestination"`
+}
+
+// RevisionSnapshot_AgentJudgeParam is the request-direction view of RevisionSnapshot_AgentJudge:
+// server-owned (readOnly) fields are not accepted as input.
+type RevisionSnapshot_AgentJudgeParam struct {
+	Type       string           `json:"type"`
+	AgentJudge *AgentJudgeParam `json:"agentJudge"`
 }

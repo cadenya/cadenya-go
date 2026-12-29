@@ -423,14 +423,15 @@ func (b *ObjectiveRespondToElicitationBuilder) ToParams() *ObjectiveRespondToEli
 }
 
 type ObjectiveListEventsParams struct {
-	WorkspaceID  *string `json:"workspaceId,omitempty"`
-	Limit        *int32  `json:"limit,omitempty"`
-	Cursor       *string `json:"cursor,omitempty"`
-	SortOrder    *string `json:"sortOrder,omitempty"`
-	IncludeInfo  *bool   `json:"includeInfo,omitempty"`
-	WindowID     *string `json:"windowId,omitempty"`
-	SinceEventID *string `json:"sinceEventId,omitempty"`
-	Labels       *string `json:"labels,omitempty"`
+	WorkspaceID         *string `json:"workspaceId,omitempty"`
+	Limit               *int32  `json:"limit,omitempty"`
+	Cursor              *string `json:"cursor,omitempty"`
+	SortOrder           *string `json:"sortOrder,omitempty"`
+	IncludeInfo         *bool   `json:"includeInfo,omitempty"`
+	WindowID            *string `json:"windowId,omitempty"`
+	SinceEventID        *string `json:"sinceEventId,omitempty"`
+	Labels              *string `json:"labels,omitempty"`
+	JudgementFeedbackID *string `json:"judgementFeedbackId,omitempty"`
 }
 
 // ObjectiveListEventsBuilder builds a ObjectiveListEventsParams fluently.
@@ -475,6 +476,11 @@ func (b *ObjectiveListEventsBuilder) SinceEventID(v string) *ObjectiveListEvents
 
 func (b *ObjectiveListEventsBuilder) Labels(v string) *ObjectiveListEventsBuilder {
 	b.params.Labels = &v
+	return b
+}
+
+func (b *ObjectiveListEventsBuilder) JudgementFeedbackID(v string) *ObjectiveListEventsBuilder {
+	b.params.JudgementFeedbackID = &v
 	return b
 }
 
@@ -1545,6 +1551,9 @@ func (s *objectivesService) ListEvents(ctx context.Context, objectiveID string, 
 	}
 	if params.Labels != nil {
 		q.Set("labels", (*params.Labels))
+	}
+	if params.JudgementFeedbackID != nil {
+		q.Set("judgementFeedbackId", (*params.JudgementFeedbackID))
 	}
 	var out ListObjectiveEventsResponse
 	if err := s.core.do(ctx, "GET", path, q, nil, &out, opts...); err != nil {

@@ -1,0 +1,68 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/agents/sample/judges",
+        "query": {
+          "cursor": [
+            "sample"
+          ],
+          "includeArchived": [
+            "true"
+          ],
+          "labels": [
+            "sample"
+          ],
+          "limit": [
+            "1"
+          ],
+          "query": [
+            "sample"
+          ],
+          "sortOrder": [
+            "sample"
+          ]
+        }
+      },
+      "response": {
+        "body": "{\"items\":[{\"info\":{\"agentId\":\"sample\",\"models\":[{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"}]},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"modelConfigs\":[{\"modelId\":\"sample\"}],\"rubric\":{\"criterion\":\"sample\",\"flagBelow\":1,\"levels\":[{\"description\":\"sample\",\"name\":\"sample\"}]},\"trigger\":{\"type\":\"TYPE_MANUAL\"}},\"state\":\"STATE_DISABLED\"}],\"pagination\":{\"nextCursor\":\"cursor_page_2\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/agents/sample/judges",
+        "query": {
+          "cursor": [
+            "cursor_page_2"
+          ],
+          "includeArchived": [
+            "true"
+          ],
+          "labels": [
+            "sample"
+          ],
+          "limit": [
+            "1"
+          ],
+          "query": [
+            "sample"
+          ],
+          "sortOrder": [
+            "sample"
+          ]
+        }
+      },
+      "response": {
+        "body": "{\"items\":[{\"info\":{\"agentId\":\"sample\",\"models\":[{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"}]},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"modelConfigs\":[{\"modelId\":\"sample\"}],\"rubric\":{\"criterion\":\"sample\",\"flagBelow\":1,\"levels\":[{\"description\":\"sample\",\"name\":\"sample\"}]},\"trigger\":{\"type\":\"TYPE_MANUAL\"}},\"state\":\"STATE_DISABLED\"}],\"pagination\":{\"nextCursor\":\"\"}}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

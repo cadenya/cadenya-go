@@ -123,16 +123,19 @@ func (b *AgentCreateBuilder) ToParams() *AgentCreateParams {
 }
 
 type AgentListFeedbackParams struct {
-	WorkspaceID      *string                                 `json:"workspaceId,omitempty"`
-	Limit            *int32                                  `json:"limit,omitempty"`
-	Cursor           *string                                 `json:"cursor,omitempty"`
-	Query            *string                                 `json:"query,omitempty"`
-	Sentiment        *AgentServiceListAgentFeedbackSentiment `json:"sentiment,omitempty"`
-	AgentVariationID *string                                 `json:"agentVariationId,omitempty"`
-	CreatedAfter     *time.Time                              `json:"createdAfter,omitempty"`
-	CreatedBefore    *time.Time                              `json:"createdBefore,omitempty"`
-	Labels           *string                                 `json:"labels,omitempty"`
-	IncludeInfo      *bool                                   `json:"includeInfo,omitempty"`
+	WorkspaceID      *string                                       `json:"workspaceId,omitempty"`
+	Limit            *int32                                        `json:"limit,omitempty"`
+	Cursor           *string                                       `json:"cursor,omitempty"`
+	Query            *string                                       `json:"query,omitempty"`
+	Sentiment        *AgentServiceListAgentFeedbackSentiment       `json:"sentiment,omitempty"`
+	AgentVariationID *string                                       `json:"agentVariationId,omitempty"`
+	CreatedAfter     *time.Time                                    `json:"createdAfter,omitempty"`
+	CreatedBefore    *time.Time                                    `json:"createdBefore,omitempty"`
+	Labels           *string                                       `json:"labels,omitempty"`
+	SubmittedByType  *AgentServiceListAgentFeedbackSubmittedByType `json:"submittedByType,omitempty"`
+	JudgeID          *string                                       `json:"judgeId,omitempty"`
+	ReviewableOnly   *bool                                         `json:"reviewableOnly,omitempty"`
+	IncludeInfo      *bool                                         `json:"includeInfo,omitempty"`
 }
 
 // AgentListFeedbackBuilder builds a AgentListFeedbackParams fluently.
@@ -182,6 +185,21 @@ func (b *AgentListFeedbackBuilder) CreatedBefore(v time.Time) *AgentListFeedback
 
 func (b *AgentListFeedbackBuilder) Labels(v string) *AgentListFeedbackBuilder {
 	b.params.Labels = &v
+	return b
+}
+
+func (b *AgentListFeedbackBuilder) SubmittedByType(v AgentServiceListAgentFeedbackSubmittedByType) *AgentListFeedbackBuilder {
+	b.params.SubmittedByType = &v
+	return b
+}
+
+func (b *AgentListFeedbackBuilder) JudgeID(v string) *AgentListFeedbackBuilder {
+	b.params.JudgeID = &v
+	return b
+}
+
+func (b *AgentListFeedbackBuilder) ReviewableOnly(v bool) *AgentListFeedbackBuilder {
+	b.params.ReviewableOnly = &v
 	return b
 }
 
@@ -428,6 +446,8 @@ type AgentResources interface {
 	Unarchive(ctx context.Context, id string, params *AgentUnarchiveParams, opts ...RequestOption) (*Agent, error)
 	// Unpublish an agent
 	Unpublish(ctx context.Context, id string, params *AgentUnpublishParams, opts ...RequestOption) (*Agent, error)
+	// Judges returns the nested judges resource group.
+	Judges() AgentJudgeResources
 	// Schedules returns the nested schedules resource group.
 	Schedules() AgentScheduleResources
 	// Skills returns the nested skills resource group.
@@ -439,6 +459,8 @@ type AgentResources interface {
 type agentsService struct{ core *core }
 
 var _ AgentResources = (*agentsService)(nil)
+
+func (s *agentsService) Judges() AgentJudgeResources { return &agentJudgesService{core: s.core} }
 
 func (s *agentsService) Schedules() AgentScheduleResources {
 	return &agentSchedulesService{core: s.core}
@@ -579,6 +601,15 @@ func (s *agentsService) ListFeedback(ctx context.Context, agentID string, params
 	}
 	if params.Labels != nil {
 		q.Set("labels", (*params.Labels))
+	}
+	if params.SubmittedByType != nil {
+		q.Set("submittedByType", string(*params.SubmittedByType))
+	}
+	if params.JudgeID != nil {
+		q.Set("judgeId", (*params.JudgeID))
+	}
+	if params.ReviewableOnly != nil {
+		q.Set("reviewableOnly", strconv.FormatBool(*params.ReviewableOnly))
 	}
 	if params.IncludeInfo != nil {
 		q.Set("includeInfo", strconv.FormatBool(*params.IncludeInfo))
