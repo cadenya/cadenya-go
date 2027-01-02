@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/cadenya/cadenya-go/compare/v1.18.0...v1.19.0) (2027-01-02)
+
+
+### Features
+
+* support shared agent memory layers and objective attachments ([#131](https://github.com/cadenya/cadenya-go/issues/131)) ([20fc9b5](https://github.com/cadenya/cadenya-go/commit/20fc9b590f3a318f9f823976fbaa2818f0307a99))
+
 ## [1.18.0](https://github.com/cadenya/cadenya-go/compare/v1.17.0...v1.18.0) (2026-12-29)
 
 
