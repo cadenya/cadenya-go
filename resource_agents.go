@@ -264,6 +264,96 @@ func (b *AgentListWebhookDeliveriesBuilder) ToParams() *AgentListWebhookDeliveri
 	return &p
 }
 
+type AgentAddMemoryLayerAssignmentParams struct {
+	WorkspaceID   *string                                     `json:"workspaceId,omitempty"`
+	MemoryLayerID string                                      `json:"memoryLayerId"`
+	Access        AddAgentMemoryLayerAssignmentRequestAccess2 `json:"access"`
+}
+
+// AgentAddMemoryLayerAssignmentBuilder builds a AgentAddMemoryLayerAssignmentParams fluently.
+type AgentAddMemoryLayerAssignmentBuilder struct {
+	params AgentAddMemoryLayerAssignmentParams
+}
+
+func (b *AgentAddMemoryLayerAssignmentBuilder) WorkspaceID(v string) *AgentAddMemoryLayerAssignmentBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *AgentAddMemoryLayerAssignmentBuilder) MemoryLayerID(v string) *AgentAddMemoryLayerAssignmentBuilder {
+	b.params.MemoryLayerID = v
+	return b
+}
+
+func (b *AgentAddMemoryLayerAssignmentBuilder) Access(v AddAgentMemoryLayerAssignmentRequestAccess2) *AgentAddMemoryLayerAssignmentBuilder {
+	b.params.Access = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *AgentAddMemoryLayerAssignmentBuilder) ToParams() *AgentAddMemoryLayerAssignmentParams {
+	p := b.params
+	return &p
+}
+
+type AgentRemoveMemoryLayerAssignmentParams struct {
+	WorkspaceID   *string `json:"workspaceId,omitempty"`
+	MemoryLayerID string  `json:"memoryLayerId"`
+}
+
+// AgentRemoveMemoryLayerAssignmentBuilder builds a AgentRemoveMemoryLayerAssignmentParams fluently.
+type AgentRemoveMemoryLayerAssignmentBuilder struct {
+	params AgentRemoveMemoryLayerAssignmentParams
+}
+
+func (b *AgentRemoveMemoryLayerAssignmentBuilder) WorkspaceID(v string) *AgentRemoveMemoryLayerAssignmentBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *AgentRemoveMemoryLayerAssignmentBuilder) MemoryLayerID(v string) *AgentRemoveMemoryLayerAssignmentBuilder {
+	b.params.MemoryLayerID = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *AgentRemoveMemoryLayerAssignmentBuilder) ToParams() *AgentRemoveMemoryLayerAssignmentParams {
+	p := b.params
+	return &p
+}
+
+type AgentUpdateMemoryLayerAssignmentParams struct {
+	WorkspaceID   *string                                        `json:"workspaceId,omitempty"`
+	MemoryLayerID string                                         `json:"memoryLayerId"`
+	Access        UpdateAgentMemoryLayerAssignmentRequestAccess2 `json:"access"`
+}
+
+// AgentUpdateMemoryLayerAssignmentBuilder builds a AgentUpdateMemoryLayerAssignmentParams fluently.
+type AgentUpdateMemoryLayerAssignmentBuilder struct {
+	params AgentUpdateMemoryLayerAssignmentParams
+}
+
+func (b *AgentUpdateMemoryLayerAssignmentBuilder) WorkspaceID(v string) *AgentUpdateMemoryLayerAssignmentBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *AgentUpdateMemoryLayerAssignmentBuilder) MemoryLayerID(v string) *AgentUpdateMemoryLayerAssignmentBuilder {
+	b.params.MemoryLayerID = v
+	return b
+}
+
+func (b *AgentUpdateMemoryLayerAssignmentBuilder) Access(v UpdateAgentMemoryLayerAssignmentRequestAccess2) *AgentUpdateMemoryLayerAssignmentBuilder {
+	b.params.Access = v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *AgentUpdateMemoryLayerAssignmentBuilder) ToParams() *AgentUpdateMemoryLayerAssignmentParams {
+	p := b.params
+	return &p
+}
+
 type AgentRetrieveParams struct {
 	WorkspaceID *string `json:"workspaceId,omitempty"`
 }
@@ -432,6 +522,12 @@ type AgentResources interface {
 	ListFeedback(ctx context.Context, agentID string, params *AgentListFeedbackParams, opts ...RequestOption) (*Page[ObjectiveFeedback], error)
 	// List webhook deliveries
 	ListWebhookDeliveries(ctx context.Context, agentID string, params *AgentListWebhookDeliveriesParams, opts ...RequestOption) (*Page[WebhookDelivery], error)
+	// Add a shared memory layer assignment
+	AddMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentAddMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error)
+	// Remove a shared memory layer assignment
+	RemoveMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentRemoveMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error)
+	// Update a shared memory layer assignment
+	UpdateMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentUpdateMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error)
 	// Get an agent by ID
 	Retrieve(ctx context.Context, id string, params *AgentRetrieveParams, opts ...RequestOption) (*Agent, error)
 	// Delete an agent
@@ -679,6 +775,86 @@ func (s *agentsService) ListWebhookDeliveries(ctx context.Context, agentID strin
 		return s.ListWebhookDeliveries(ctx, agentID, &p, opts...)
 	}
 	return newPage(out.Items, nextCursor, fetch), nil
+}
+
+func (s *agentsService) AddMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentAddMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error) {
+	if params == nil {
+		params = &AgentAddMemoryLayerAssignmentParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segAgentID, err := pathSegment("agentId", agentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s:addMemoryLayer", segWorkspaceID, segAgentID)
+	body := map[string]any{}
+	body["memoryLayerId"] = params.MemoryLayerID
+	body["access"] = params.Access
+	var out Agent
+	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *agentsService) RemoveMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentRemoveMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error) {
+	if params == nil {
+		params = &AgentRemoveMemoryLayerAssignmentParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segAgentID, err := pathSegment("agentId", agentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s:removeMemoryLayer", segWorkspaceID, segAgentID)
+	body := map[string]any{}
+	body["memoryLayerId"] = params.MemoryLayerID
+	var out Agent
+	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (s *agentsService) UpdateMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentUpdateMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error) {
+	if params == nil {
+		params = &AgentUpdateMemoryLayerAssignmentParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segAgentID, err := pathSegment("agentId", agentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/agents/%s:updateMemoryLayer", segWorkspaceID, segAgentID)
+	body := map[string]any{}
+	body["memoryLayerId"] = params.MemoryLayerID
+	body["access"] = params.Access
+	var out Agent
+	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 func (s *agentsService) Retrieve(ctx context.Context, id string, params *AgentRetrieveParams, opts ...RequestOption) (*Agent, error) {

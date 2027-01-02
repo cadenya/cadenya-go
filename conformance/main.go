@@ -329,6 +329,18 @@ func main() {
 		}
 		return nil
 	})
+	run("AgentMemoryLayerAssignmentService_AddAgentMemoryLayerAssignment", func() error {
+		_, err := client.Agents().AddMemoryLayerAssignment(ctx, "sample", decode[sdk.AgentAddMemoryLayerAssignmentParams](`{"access":"ACCESS_READ_ONLY","memoryLayerId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentMemoryLayerAssignmentService_RemoveAgentMemoryLayerAssignment", func() error {
+		_, err := client.Agents().RemoveMemoryLayerAssignment(ctx, "sample", decode[sdk.AgentRemoveMemoryLayerAssignmentParams](`{"memoryLayerId":"sample","workspaceId":"sample"}`))
+		return err
+	})
+	run("AgentMemoryLayerAssignmentService_UpdateAgentMemoryLayerAssignment", func() error {
+		_, err := client.Agents().UpdateMemoryLayerAssignment(ctx, "sample", decode[sdk.AgentUpdateMemoryLayerAssignmentParams](`{"access":"ACCESS_READ_ONLY","memoryLayerId":"sample","workspaceId":"sample"}`))
+		return err
+	})
 	run("AgentService_GetAgent", func() error {
 		_, err := client.Agents().Retrieve(ctx, "sample", decode[sdk.AgentRetrieveParams](`{"workspaceId":"sample"}`))
 		return err
@@ -584,7 +596,7 @@ func main() {
 		return client.Models().SwapOnVariations(ctx, decode[sdk.ModelSwapOnVariationsParams](`{"modelSwaps":[{}],"workspaceId":"sample"}`))
 	})
 	run("MemoryService_ListMemoryLayers", func() error {
-		page, err := client.MemoryLayers().List(ctx, decode[sdk.MemoryLayerListParams](`{"agentId":"sample","cursor":"sample","episodicKeyPrefix":"sample","includeInfo":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","sortOrder":"sample","subjectId":"sample","tenantId":"sample","workspaceId":"sample"}`))
+		page, err := client.MemoryLayers().List(ctx, decode[sdk.MemoryLayerListParams](`{"agentId":"sample","cursor":"sample","episodicKeyPrefix":"sample","includeInfo":true,"labels":"sample","limit":1,"prefix":"sample","query":"sample","scope":"MEMORY_LAYER_SCOPE_AGENT","sortOrder":"sample","subjectId":"sample","tenantId":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}
@@ -598,7 +610,7 @@ func main() {
 		return nil
 	})
 	run("MemoryService_CreateMemoryLayer", func() error {
-		_, err := client.MemoryLayers().Create(ctx, decode[sdk.MemoryLayerCreateParams](`{"metadata":{"name":"sample"},"spec":{"agentId":"sample","episodicKey":"sample"},"subject":{"id":"sample"},"tenant":{"id":"sample"},"workspaceId":"sample"}`))
+		_, err := client.MemoryLayers().Create(ctx, decode[sdk.MemoryLayerCreateParams](`{"metadata":{"name":"sample"},"spec":{},"subject":{"id":"sample"},"tenant":{"id":"sample"},"workspaceId":"sample"}`))
 		return err
 	})
 	run("MemoryService_GetMemoryLayer", func() error {
@@ -609,7 +621,7 @@ func main() {
 		return client.MemoryLayers().Delete(ctx, "sample", decode[sdk.MemoryLayerDeleteParams](`{"workspaceId":"sample"}`))
 	})
 	run("MemoryService_UpdateMemoryLayer", func() error {
-		_, err := client.MemoryLayers().Update(ctx, "sample", decode[sdk.MemoryLayerUpdateParams](`{"metadata":{"name":"sample"},"spec":{"agentId":"sample","episodicKey":"sample"},"updateMask":"sample","workspaceId":"sample"}`))
+		_, err := client.MemoryLayers().Update(ctx, "sample", decode[sdk.MemoryLayerUpdateParams](`{"metadata":{"name":"sample"},"spec":{},"updateMask":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("MemoryService_ListMemoryEntries", func() error {
@@ -635,10 +647,10 @@ func main() {
 		return err
 	})
 	run("MemoryService_DeleteMemoryEntry", func() error {
-		return client.MemoryLayers().Entries().Delete(ctx, "sample", "sample", decode[sdk.MemoryEntryDeleteParams](`{"workspaceId":"sample"}`))
+		return client.MemoryLayers().Entries().Delete(ctx, "sample", "sample", decode[sdk.MemoryEntryDeleteParams](`{"expectedRevision":"sample","workspaceId":"sample"}`))
 	})
 	run("MemoryService_UpdateMemoryEntry", func() error {
-		_, err := client.MemoryLayers().Entries().Update(ctx, "sample", "sample", decode[sdk.MemoryEntryUpdateParams](`{"metadata":{"name":"sample"},"spec":{},"updateMask":"sample","workspaceId":"sample"}`))
+		_, err := client.MemoryLayers().Entries().Update(ctx, "sample", "sample", decode[sdk.MemoryEntryUpdateParams](`{"expectedRevision":"sample","metadata":{"name":"sample"},"spec":{},"updateMask":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("ObjectiveService_ListObjectives", func() error {
@@ -656,7 +668,7 @@ func main() {
 		return nil
 	})
 	run("ObjectiveService_CreateObjective", func() error {
-		_, err := client.Objectives().Create(ctx, decode[sdk.ObjectiveCreateParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"tracingContext":{},"variationId":"sample","workspaceId":"sample"}`))
+		_, err := client.Objectives().Create(ctx, decode[sdk.ObjectiveCreateParams](`{"agentId":"sample","attachments":[{"uploadId":"sample"}],"clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"tracingContext":{},"variationId":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("ObjectiveService_GetObjective", func() error {
@@ -716,6 +728,10 @@ func main() {
 			return fmt.Errorf("expected 2 items across pages, got %d", len(items))
 		}
 		return nil
+	})
+	run("ObjectiveService_GetObjectiveEventAttachment", func() error {
+		_, err := client.Objectives().RetrieveEventAttachment(ctx, "sample", "sample", "sample", decode[sdk.ObjectiveRetrieveEventAttachmentParams](`{"workspaceId":"sample"}`))
+		return err
 	})
 	run("ObjectiveEventStreamsService_StreamObjectiveEvents", func() error {
 		stream, err := client.Objectives().StreamEvents(ctx, "sample", decode[sdk.ObjectiveStreamEventsParams](`{"includeDeltas":true,"workspaceId":"sample"}`))
@@ -841,7 +857,7 @@ func main() {
 		return err
 	})
 	run("ObjectiveService_ContinueObjective", func() error {
-		_, err := client.Objectives().Continue(ctx, "sample", decode[sdk.ObjectiveContinueParams](`{"enqueue":true,"message":"sample","workspaceId":"sample"}`))
+		_, err := client.Objectives().Continue(ctx, "sample", decode[sdk.ObjectiveContinueParams](`{"attachments":[{"uploadId":"sample"}],"enqueue":true,"message":"sample","workspaceId":"sample"}`))
 		return err
 	})
 	run("ObjectiveService_InterruptObjective", func() error {
@@ -849,7 +865,7 @@ func main() {
 		return err
 	})
 	run("ObjectiveEventStreamsService_CreateAndStreamObjective", func() error {
-		stream, err := client.Objectives().CreateAndStream(ctx, decode[sdk.ObjectiveCreateAndStreamParams](`{"agentId":"sample","clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"includeDeltas":true,"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{"externalId":"sample"},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"tracingContext":{},"variationId":"sample","workspaceId":"sample"}`))
+		stream, err := client.Objectives().CreateAndStream(ctx, decode[sdk.ObjectiveCreateAndStreamParams](`{"agentId":"sample","attachments":[{"uploadId":"sample"}],"clientTools":{"definitions":[{"name":"sample"}]},"episodicMemory":{"key":"sample"},"firstUserMessage":"sample","firstUserMessageData":{},"includeDeltas":true,"memoryCascade":[{"memoryLayerId":"sample"}],"metadata":{"externalId":"sample"},"pinnedParameters":{},"secrets":[{}],"subAgentInheritance":"SUB_AGENT_INHERITANCE_NONE","subject":{"id":"sample"},"systemPrompt":"sample","systemPromptData":{},"tenant":{"id":"sample"},"tracingContext":{},"variationId":"sample","workspaceId":"sample"}`))
 		if err != nil {
 			return err
 		}

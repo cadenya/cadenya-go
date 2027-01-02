@@ -255,6 +255,21 @@ List webhook deliveries
 ```go
 client.Agents().ListWebhookDeliveries(ctx context.Context, agentID string, params *AgentListWebhookDeliveriesParams, opts ...RequestOption) (*Page[WebhookDelivery], error)
 ```
+Add a shared memory layer assignment
+
+```go
+client.Agents().AddMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentAddMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error)
+```
+Remove a shared memory layer assignment
+
+```go
+client.Agents().RemoveMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentRemoveMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error)
+```
+Update a shared memory layer assignment
+
+```go
+client.Agents().UpdateMemoryLayerAssignment(ctx context.Context, agentID string, params *AgentUpdateMemoryLayerAssignmentParams, opts ...RequestOption) (*Agent, error)
+```
 Get an agent by ID
 
 ```go
@@ -626,6 +641,11 @@ List objective events
 
 ```go
 client.Objectives().ListEvents(ctx context.Context, objectiveID string, params *ObjectiveListEventsParams, opts ...RequestOption) (*Page[ObjectiveEvent], error)
+```
+Get an objective event attachment
+
+```go
+client.Objectives().RetrieveEventAttachment(ctx context.Context, objectiveID string, eventID string, attachmentID string, params *ObjectiveRetrieveEventAttachmentParams, opts ...RequestOption) (*GetObjectiveEventAttachmentResponse, error)
 ```
 Stream objective events
 

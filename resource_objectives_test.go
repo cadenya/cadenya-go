@@ -93,6 +93,7 @@ func (s *ObjectivesSuite) TestCreate() {
 		SystemPrompt("sample").
 		SubAgentInheritance(cadenya.CreateObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 		TracingContext(&cadenya.TracingContext{}).
+		Attachments(cadenya.AttachmentInput{UploadID: "sample"}).
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
@@ -119,6 +120,7 @@ func (s *ObjectivesSuite) TestCreate() {
 			SystemPrompt("sample").
 			SubAgentInheritance(cadenya.CreateObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 			TracingContext(&cadenya.TracingContext{}).
+			Attachments(cadenya.AttachmentInput{UploadID: "sample"}).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -326,6 +328,29 @@ func (s *ObjectivesSuite) TestListEvents() {
 			SinceEventID("sample").
 			Labels("sample").
 			JudgementFeedbackID("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *ObjectivesSuite) TestRetrieveEventAttachment() {
+	g := loadGolden(s.T(), "ObjectiveService_GetObjectiveEventAttachment")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Objectives().RetrieveEventAttachment(ctx, "sample", "sample", "sample", (&cadenya.ObjectiveRetrieveEventAttachmentBuilder{}).
+		WorkspaceID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/objectives/sample/events/sample/attachments/sample", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Objectives().RetrieveEventAttachment(ctx, "sample", "sample", "sample", (&cadenya.ObjectiveRetrieveEventAttachmentBuilder{}).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -753,6 +778,7 @@ func (s *ObjectivesSuite) TestContinue() {
 		WorkspaceID("sample").
 		Message("sample").
 		Enqueue(true).
+		Attachments(cadenya.AttachmentInput{UploadID: "sample"}).
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
@@ -765,6 +791,7 @@ func (s *ObjectivesSuite) TestContinue() {
 		_, err := client.Objectives().Continue(ctx, "sample", (&cadenya.ObjectiveContinueBuilder{}).
 			Message("sample").
 			Enqueue(true).
+			Attachments(cadenya.AttachmentInput{UploadID: "sample"}).
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -817,6 +844,7 @@ func (s *ObjectivesSuite) TestCreateAndStream() {
 		SystemPrompt("sample").
 		SubAgentInheritance(cadenya.CreateAndStreamObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 		TracingContext(&cadenya.TracingContext{}).
+		Attachments(cadenya.AttachmentInput{UploadID: "sample"}).
 		IncludeDeltas(true).
 		ToParams())
 	s.Require().NoError(err)
@@ -850,6 +878,7 @@ func (s *ObjectivesSuite) TestCreateAndStream() {
 			SystemPrompt("sample").
 			SubAgentInheritance(cadenya.CreateAndStreamObjectiveRequestSubAgentInheritance2("SUB_AGENT_INHERITANCE_NONE")).
 			TracingContext(&cadenya.TracingContext{}).
+			Attachments(cadenya.AttachmentInput{UploadID: "sample"}).
 			IncludeDeltas(true).
 			ToParams())
 		s.Require().NoError(err)

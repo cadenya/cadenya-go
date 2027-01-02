@@ -6,10 +6,7 @@
           "metadata": {
             "name": "sample"
           },
-          "spec": {
-            "agentId": "sample",
-            "episodicKey": "sample"
-          },
+          "spec": {},
           "updateMask": "sample"
         },
         "method": "PATCH",
@@ -17,7 +14,7 @@
         "query": {}
       },
       "response": {
-        "body": "{\"info\":{\"entryCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"agentId\":\"sample\",\"episodicKey\":\"sample\"}}",
+        "body": "{\"info\":{\"entryCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{}}",
         "contentType": "application/json",
         "status": 200
       }

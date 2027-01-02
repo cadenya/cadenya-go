@@ -174,6 +174,85 @@ func (s *AgentsSuite) TestListWebhookDeliveries() {
 	})
 }
 
+func (s *AgentsSuite) TestAddMemoryLayerAssignment() {
+	g := loadGolden(s.T(), "AgentMemoryLayerAssignmentService_AddAgentMemoryLayerAssignment")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Agents().AddMemoryLayerAssignment(ctx, "sample", (&cadenya.AgentAddMemoryLayerAssignmentBuilder{}).
+		WorkspaceID("sample").
+		MemoryLayerID("sample").
+		Access(cadenya.AddAgentMemoryLayerAssignmentRequestAccess2("ACCESS_READ_ONLY")).
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample:addMemoryLayer", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Agents().AddMemoryLayerAssignment(ctx, "sample", (&cadenya.AgentAddMemoryLayerAssignmentBuilder{}).
+			MemoryLayerID("sample").
+			Access(cadenya.AddAgentMemoryLayerAssignmentRequestAccess2("ACCESS_READ_ONLY")).
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *AgentsSuite) TestRemoveMemoryLayerAssignment() {
+	g := loadGolden(s.T(), "AgentMemoryLayerAssignmentService_RemoveAgentMemoryLayerAssignment")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Agents().RemoveMemoryLayerAssignment(ctx, "sample", (&cadenya.AgentRemoveMemoryLayerAssignmentBuilder{}).
+		WorkspaceID("sample").
+		MemoryLayerID("sample").
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample:removeMemoryLayer", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Agents().RemoveMemoryLayerAssignment(ctx, "sample", (&cadenya.AgentRemoveMemoryLayerAssignmentBuilder{}).
+			MemoryLayerID("sample").
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
+func (s *AgentsSuite) TestUpdateMemoryLayerAssignment() {
+	g := loadGolden(s.T(), "AgentMemoryLayerAssignmentService_UpdateAgentMemoryLayerAssignment")
+	server, served := goldenServer(s.T(), g)
+	client := newTestClient(s.T(), server.URL)
+	ctx := context.Background()
+	result, err := client.Agents().UpdateMemoryLayerAssignment(ctx, "sample", (&cadenya.AgentUpdateMemoryLayerAssignmentBuilder{}).
+		WorkspaceID("sample").
+		MemoryLayerID("sample").
+		Access(cadenya.UpdateAgentMemoryLayerAssignmentRequestAccess2("ACCESS_READ_ONLY")).
+		ToParams())
+	s.Require().NoError(err)
+	s.Require().NotNil(result)
+	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
+
+	s.Run("workspace_id falls back to the client default", func() {
+		server, hits := pathServer(s.T(), "/v1/workspaces/default_workspace_id/agents/sample:updateMemoryLayer", g.Interactions[0].Response)
+		client := newTestClient(s.T(), server.URL)
+		ctx := context.Background()
+		_, err := client.Agents().UpdateMemoryLayerAssignment(ctx, "sample", (&cadenya.AgentUpdateMemoryLayerAssignmentBuilder{}).
+			MemoryLayerID("sample").
+			Access(cadenya.UpdateAgentMemoryLayerAssignmentRequestAccess2("ACCESS_READ_ONLY")).
+			ToParams())
+		s.Require().NoError(err)
+		s.Require().Equal(int32(1), hits.Load())
+	})
+}
+
 func (s *AgentsSuite) TestRetrieve() {
 	g := loadGolden(s.T(), "AgentService_GetAgent")
 	server, served := goldenServer(s.T(), g)

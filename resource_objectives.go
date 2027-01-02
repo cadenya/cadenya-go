@@ -132,6 +132,7 @@ type ObjectiveCreateParams struct {
 	SystemPrompt         *string                                     `json:"systemPrompt,omitempty"`
 	SubAgentInheritance  *CreateObjectiveRequestSubAgentInheritance2 `json:"subAgentInheritance,omitempty"`
 	TracingContext       *TracingContext                             `json:"tracingContext,omitempty"`
+	Attachments          []AttachmentInput                           `json:"attachments,omitempty"`
 }
 
 // ObjectiveCreateBuilder builds a ObjectiveCreateParams fluently.
@@ -221,6 +222,11 @@ func (b *ObjectiveCreateBuilder) SubAgentInheritance(v CreateObjectiveRequestSub
 
 func (b *ObjectiveCreateBuilder) TracingContext(v *TracingContext) *ObjectiveCreateBuilder {
 	b.params.TracingContext = v
+	return b
+}
+
+func (b *ObjectiveCreateBuilder) Attachments(v ...AttachmentInput) *ObjectiveCreateBuilder {
+	b.params.Attachments = v
 	return b
 }
 
@@ -486,6 +492,26 @@ func (b *ObjectiveListEventsBuilder) JudgementFeedbackID(v string) *ObjectiveLis
 
 // ToParams returns the built params, ready to pass to the SDK method.
 func (b *ObjectiveListEventsBuilder) ToParams() *ObjectiveListEventsParams {
+	p := b.params
+	return &p
+}
+
+type ObjectiveRetrieveEventAttachmentParams struct {
+	WorkspaceID *string `json:"workspaceId,omitempty"`
+}
+
+// ObjectiveRetrieveEventAttachmentBuilder builds a ObjectiveRetrieveEventAttachmentParams fluently.
+type ObjectiveRetrieveEventAttachmentBuilder struct {
+	params ObjectiveRetrieveEventAttachmentParams
+}
+
+func (b *ObjectiveRetrieveEventAttachmentBuilder) WorkspaceID(v string) *ObjectiveRetrieveEventAttachmentBuilder {
+	b.params.WorkspaceID = &v
+	return b
+}
+
+// ToParams returns the built params, ready to pass to the SDK method.
+func (b *ObjectiveRetrieveEventAttachmentBuilder) ToParams() *ObjectiveRetrieveEventAttachmentParams {
 	p := b.params
 	return &p
 }
@@ -935,9 +961,10 @@ func (b *ObjectiveCompactBuilder) ToParams() *ObjectiveCompactParams {
 }
 
 type ObjectiveContinueParams struct {
-	WorkspaceID *string `json:"workspaceId,omitempty"`
-	Message     string  `json:"message"`
-	Enqueue     *bool   `json:"enqueue,omitempty"`
+	WorkspaceID *string           `json:"workspaceId,omitempty"`
+	Message     string            `json:"message"`
+	Enqueue     *bool             `json:"enqueue,omitempty"`
+	Attachments []AttachmentInput `json:"attachments,omitempty"`
 }
 
 // ObjectiveContinueBuilder builds a ObjectiveContinueParams fluently.
@@ -957,6 +984,11 @@ func (b *ObjectiveContinueBuilder) Message(v string) *ObjectiveContinueBuilder {
 
 func (b *ObjectiveContinueBuilder) Enqueue(v bool) *ObjectiveContinueBuilder {
 	b.params.Enqueue = &v
+	return b
+}
+
+func (b *ObjectiveContinueBuilder) Attachments(v ...AttachmentInput) *ObjectiveContinueBuilder {
+	b.params.Attachments = v
 	return b
 }
 
@@ -1004,6 +1036,7 @@ type ObjectiveCreateAndStreamParams struct {
 	SystemPrompt         *string                                              `json:"systemPrompt,omitempty"`
 	SubAgentInheritance  *CreateAndStreamObjectiveRequestSubAgentInheritance2 `json:"subAgentInheritance,omitempty"`
 	TracingContext       *TracingContext                                      `json:"tracingContext,omitempty"`
+	Attachments          []AttachmentInput                                    `json:"attachments,omitempty"`
 	IncludeDeltas        *bool                                                `json:"includeDeltas,omitempty"`
 }
 
@@ -1097,6 +1130,11 @@ func (b *ObjectiveCreateAndStreamBuilder) TracingContext(v *TracingContext) *Obj
 	return b
 }
 
+func (b *ObjectiveCreateAndStreamBuilder) Attachments(v ...AttachmentInput) *ObjectiveCreateAndStreamBuilder {
+	b.params.Attachments = v
+	return b
+}
+
 func (b *ObjectiveCreateAndStreamBuilder) IncludeDeltas(v bool) *ObjectiveCreateAndStreamBuilder {
 	b.params.IncludeDeltas = &v
 	return b
@@ -1128,6 +1166,8 @@ type ObjectiveResources interface {
 	RespondToElicitation(ctx context.Context, objectiveID string, params *ObjectiveRespondToElicitationParams, opts ...RequestOption) (*ObjectiveElicitation, error)
 	// List objective events
 	ListEvents(ctx context.Context, objectiveID string, params *ObjectiveListEventsParams, opts ...RequestOption) (*Page[ObjectiveEvent], error)
+	// Get an objective event attachment
+	RetrieveEventAttachment(ctx context.Context, objectiveID string, eventID string, attachmentID string, params *ObjectiveRetrieveEventAttachmentParams, opts ...RequestOption) (*GetObjectiveEventAttachmentResponse, error)
 	// Stream objective events
 	StreamEvents(ctx context.Context, objectiveID string, params *ObjectiveStreamEventsParams, opts ...RequestOption) (*Stream[ObjectiveEvent], error)
 	// List feedback for an objective
@@ -1302,6 +1342,9 @@ func (s *objectivesService) Create(ctx context.Context, params *ObjectiveCreateP
 	}
 	if params.TracingContext != nil {
 		body["tracingContext"] = params.TracingContext
+	}
+	if params.Attachments != nil {
+		body["attachments"] = params.Attachments
 	}
 	var out Objective
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
@@ -1570,6 +1613,38 @@ func (s *objectivesService) ListEvents(ctx context.Context, objectiveID string, 
 		return s.ListEvents(ctx, objectiveID, &p, opts...)
 	}
 	return newPage(out.Items, nextCursor, fetch), nil
+}
+
+func (s *objectivesService) RetrieveEventAttachment(ctx context.Context, objectiveID string, eventID string, attachmentID string, params *ObjectiveRetrieveEventAttachmentParams, opts ...RequestOption) (*GetObjectiveEventAttachmentResponse, error) {
+	if params == nil {
+		params = &ObjectiveRetrieveEventAttachmentParams{}
+	}
+	workspaceID, err := s.core.resolveDefault("workspaceId", "CADENYA_WORKSPACE_ID", params.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segWorkspaceID, err := pathSegment("workspaceId", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	segObjectiveID, err := pathSegment("objectiveId", objectiveID)
+	if err != nil {
+		return nil, err
+	}
+	segEventID, err := pathSegment("eventId", eventID)
+	if err != nil {
+		return nil, err
+	}
+	segAttachmentID, err := pathSegment("attachmentId", attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/v1/workspaces/%s/objectives/%s/events/%s/attachments/%s", segWorkspaceID, segObjectiveID, segEventID, segAttachmentID)
+	var out GetObjectiveEventAttachmentResponse
+	if err := s.core.do(ctx, "GET", path, nil, nil, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 func (s *objectivesService) StreamEvents(ctx context.Context, objectiveID string, params *ObjectiveStreamEventsParams, opts ...RequestOption) (*Stream[ObjectiveEvent], error) {
@@ -2122,6 +2197,9 @@ func (s *objectivesService) Continue(ctx context.Context, objectiveID string, pa
 	if params.Enqueue != nil {
 		body["enqueue"] = params.Enqueue
 	}
+	if params.Attachments != nil {
+		body["attachments"] = params.Attachments
+	}
 	var out ContinueObjectiveResponse
 	if err := s.core.do(ctx, "POST", path, nil, body, &out, opts...); err != nil {
 		return nil, err
@@ -2212,6 +2290,9 @@ func (s *objectivesService) CreateAndStream(ctx context.Context, params *Objecti
 	}
 	if params.TracingContext != nil {
 		body["tracingContext"] = params.TracingContext
+	}
+	if params.Attachments != nil {
+		body["attachments"] = params.Attachments
 	}
 	if params.IncludeDeltas != nil {
 		body["includeDeltas"] = params.IncludeDeltas

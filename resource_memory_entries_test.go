@@ -113,6 +113,7 @@ func (s *MemoryEntriesSuite) TestDelete() {
 	ctx := context.Background()
 	err := client.MemoryLayers().Entries().Delete(ctx, "sample", "sample", (&cadenya.MemoryEntryDeleteBuilder{}).
 		WorkspaceID("sample").
+		ExpectedRevision("sample").
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().Equal(int32(len(g.Interactions)), served.Load(), "request count")
@@ -122,6 +123,7 @@ func (s *MemoryEntriesSuite) TestDelete() {
 		client := newTestClient(s.T(), server.URL)
 		ctx := context.Background()
 		err := client.MemoryLayers().Entries().Delete(ctx, "sample", "sample", (&cadenya.MemoryEntryDeleteBuilder{}).
+			ExpectedRevision("sample").
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())
@@ -138,6 +140,7 @@ func (s *MemoryEntriesSuite) TestUpdate() {
 		Metadata(&cadenya.UpdateResourceMetadata{Name: "sample"}).
 		Spec(&cadenya.MemoryEntryUpdateSpec{}).
 		UpdateMask("sample").
+		ExpectedRevision("sample").
 		ToParams())
 	s.Require().NoError(err)
 	s.Require().NotNil(result)
@@ -151,6 +154,7 @@ func (s *MemoryEntriesSuite) TestUpdate() {
 			Metadata(&cadenya.UpdateResourceMetadata{Name: "sample"}).
 			Spec(&cadenya.MemoryEntryUpdateSpec{}).
 			UpdateMask("sample").
+			ExpectedRevision("sample").
 			ToParams())
 		s.Require().NoError(err)
 		s.Require().Equal(int32(1), hits.Load())

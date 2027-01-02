@@ -10,18 +10,19 @@ import (
 )
 
 type MemoryLayerListParams struct {
-	WorkspaceID       *string `json:"workspaceId,omitempty"`
-	Limit             *int32  `json:"limit,omitempty"`
-	Cursor            *string `json:"cursor,omitempty"`
-	Prefix            *string `json:"prefix,omitempty"`
-	Query             *string `json:"query,omitempty"`
-	AgentID           *string `json:"agentId,omitempty"`
-	EpisodicKeyPrefix *string `json:"episodicKeyPrefix,omitempty"`
-	Labels            *string `json:"labels,omitempty"`
-	TenantID          *string `json:"tenantId,omitempty"`
-	SubjectID         *string `json:"subjectId,omitempty"`
-	SortOrder         *string `json:"sortOrder,omitempty"`
-	IncludeInfo       *bool   `json:"includeInfo,omitempty"`
+	WorkspaceID       *string                             `json:"workspaceId,omitempty"`
+	Scope             *MemoryServiceListMemoryLayersScope `json:"scope,omitempty"`
+	Limit             *int32                              `json:"limit,omitempty"`
+	Cursor            *string                             `json:"cursor,omitempty"`
+	Prefix            *string                             `json:"prefix,omitempty"`
+	Query             *string                             `json:"query,omitempty"`
+	AgentID           *string                             `json:"agentId,omitempty"`
+	EpisodicKeyPrefix *string                             `json:"episodicKeyPrefix,omitempty"`
+	Labels            *string                             `json:"labels,omitempty"`
+	TenantID          *string                             `json:"tenantId,omitempty"`
+	SubjectID         *string                             `json:"subjectId,omitempty"`
+	SortOrder         *string                             `json:"sortOrder,omitempty"`
+	IncludeInfo       *bool                               `json:"includeInfo,omitempty"`
 }
 
 // MemoryLayerListBuilder builds a MemoryLayerListParams fluently.
@@ -31,6 +32,11 @@ type MemoryLayerListBuilder struct {
 
 func (b *MemoryLayerListBuilder) WorkspaceID(v string) *MemoryLayerListBuilder {
 	b.params.WorkspaceID = &v
+	return b
+}
+
+func (b *MemoryLayerListBuilder) Scope(v MemoryServiceListMemoryLayersScope) *MemoryLayerListBuilder {
+	b.params.Scope = &v
 	return b
 }
 
@@ -255,6 +261,9 @@ func (s *memoryLayersService) List(ctx context.Context, params *MemoryLayerListP
 	}
 	path := fmt.Sprintf("/v1/workspaces/%s/memory_layers", segWorkspaceID)
 	q := url.Values{}
+	if params.Scope != nil {
+		q.Set("scope", string(*params.Scope))
+	}
 	if params.Limit != nil {
 		q.Set("limit", strconv.FormatInt(int64(*params.Limit), 10))
 	}

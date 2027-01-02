@@ -5,7 +5,11 @@
         "body": null,
         "method": "DELETE",
         "path": "/v1/workspaces/sample/memory_layers/sample/entries/sample",
-        "query": {}
+        "query": {
+          "expectedRevision": [
+            "sample"
+          ]
+        }
       },
       "response": {
         "body": "",
