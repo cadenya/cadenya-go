@@ -4,6 +4,11 @@
       "request": {
         "body": {
           "agentId": "sample",
+          "attachments": [
+            {
+              "uploadId": "sample"
+            }
+          ],
           "clientTools": {
             "definitions": [
               {

@@ -30,6 +30,9 @@
           "query": [
             "sample"
           ],
+          "scope": [
+            "MEMORY_LAYER_SCOPE_AGENT"
+          ],
           "sortOrder": [
             "sample"
           ],
@@ -42,7 +45,7 @@
         }
       },
       "response": {
-        "body": "{\"items\":[{\"info\":{\"entryCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"agentId\":\"sample\",\"episodicKey\":\"sample\"}}],\"pagination\":{\"nextCursor\":\"cursor_page_2\"}}",
+        "body": "{\"items\":[{\"info\":{\"entryCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{}}],\"pagination\":{\"nextCursor\":\"cursor_page_2\"}}",
         "contentType": "application/json",
         "status": 200
       }
@@ -77,6 +80,9 @@
           "query": [
             "sample"
           ],
+          "scope": [
+            "MEMORY_LAYER_SCOPE_AGENT"
+          ],
           "sortOrder": [
             "sample"
           ],
@@ -89,7 +95,7 @@
         }
       },
       "response": {
-        "body": "{\"items\":[{\"info\":{\"entryCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{\"agentId\":\"sample\",\"episodicKey\":\"sample\"}}],\"pagination\":{\"nextCursor\":\"\"}}",
+        "body": "{\"items\":[{\"info\":{\"entryCount\":1},\"metadata\":{\"accountId\":\"sample\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"externalId\":\"sample\",\"id\":\"sample\",\"labels\":{},\"name\":\"sample\",\"profileId\":\"sample\",\"workspaceId\":\"sample\"},\"spec\":{}}],\"pagination\":{\"nextCursor\":\"\"}}",
         "contentType": "application/json",
         "status": 200
       }

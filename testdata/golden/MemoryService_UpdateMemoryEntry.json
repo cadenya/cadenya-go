@@ -3,6 +3,7 @@
     {
       "request": {
         "body": {
+          "expectedRevision": "sample",
           "metadata": {
             "name": "sample"
           },

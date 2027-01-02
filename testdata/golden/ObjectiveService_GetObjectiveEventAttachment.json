@@ -1,0 +1,17 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/v1/workspaces/sample/objectives/sample/events/sample/attachments/sample",
+        "query": {}
+      },
+      "response": {
+        "body": "{\"attachment\":{\"contentType\":\"sample\",\"filename\":\"sample\",\"id\":\"sample\",\"sizeBytes\":\"sample\",\"uploadId\":\"sample\"},\"downloadUrl\":\"sample\",\"expiresAt\":\"2026-01-01T00:00:00Z\"}",
+        "contentType": "application/json",
+        "status": 200
+      }
+    }
+  ]
+}

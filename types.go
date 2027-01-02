@@ -476,6 +476,21 @@ type AddAPIKeyWorkspaceRequest struct {
 	WorkspaceID string `json:"workspaceId"`
 }
 
+type AddAgentMemoryLayerAssignmentRequestAccess string
+
+const (
+	AddAgentMemoryLayerAssignmentRequestAccessAccessUnspecified AddAgentMemoryLayerAssignmentRequestAccess = "ACCESS_UNSPECIFIED"
+	AddAgentMemoryLayerAssignmentRequestAccessAccessReadOnly    AddAgentMemoryLayerAssignmentRequestAccess = "ACCESS_READ_ONLY"
+	AddAgentMemoryLayerAssignmentRequestAccessAccessReadWrite   AddAgentMemoryLayerAssignmentRequestAccess = "ACCESS_READ_WRITE"
+)
+
+type AddAgentMemoryLayerAssignmentRequest struct {
+	WorkspaceID   *string                                    `json:"workspaceId,omitempty"`
+	AgentID       *string                                    `json:"agentId,omitempty"`
+	MemoryLayerID string                                     `json:"memoryLayerId"`
+	Access        AddAgentMemoryLayerAssignmentRequestAccess `json:"access"`
+}
+
 // Attach a single tool, tool set, sub-agent, or agent pool to a variation. Exactly one
 //
 //	of the target fields must be set; the assignment kind is inferred from the
@@ -644,8 +659,10 @@ type Agent struct {
 
 // AgentInfo contains simple information about an agent for display or quick reference
 type AgentInfo struct {
-	VariationCount int32    `json:"variationCount"`
-	CreatedBy      *Profile `json:"createdBy,omitempty"`
+	// Current layer names indexed by canonical ID. Excluded from revision comparisons.
+	MemoryLayerAssignmentMetadata map[string]BareMetadata `json:"memoryLayerAssignmentMetadata,omitempty"`
+	VariationCount                int32                   `json:"variationCount"`
+	CreatedBy                     *Profile                `json:"createdBy,omitempty"`
 }
 
 type AgentJudgeState string
@@ -700,6 +717,20 @@ type AgentJudgeTrigger struct {
 	SamplingPercentage *float64              `json:"samplingPercentage,omitempty"`
 	// Automatic runs only. Defaults to one per judge and source objective.
 	MaxJudgementsPerObjective *int32 `json:"maxJudgementsPerObjective,omitempty"`
+}
+
+type AgentMemoryLayerAssignmentAccess string
+
+const (
+	AgentMemoryLayerAssignmentAccessAccessUnspecified AgentMemoryLayerAssignmentAccess = "ACCESS_UNSPECIFIED"
+	AgentMemoryLayerAssignmentAccessAccessReadOnly    AgentMemoryLayerAssignmentAccess = "ACCESS_READ_ONLY"
+	AgentMemoryLayerAssignmentAccessAccessReadWrite   AgentMemoryLayerAssignmentAccess = "ACCESS_READ_WRITE"
+)
+
+// A shared layer made available to every variation of this agent.
+type AgentMemoryLayerAssignment struct {
+	MemoryLayerID string                           `json:"memoryLayerId"`
+	Access        AgentMemoryLayerAssignmentAccess `json:"access"`
 }
 
 // Output only. Pools are created INACTIVE. Use :activate, :deactivate,
@@ -969,6 +1000,8 @@ const (
 
 // Agent specification (user-provided configuration)
 type AgentSpec struct {
+	// Unordered, one grant per layer. Mask this field to replace the set or clear it with an empty list.
+	MemoryLayerAssignments []AgentMemoryLayerAssignment `json:"memoryLayerAssignments,omitempty"`
 	// Description of the agent's purpose
 	Description *string `json:"description,omitempty"`
 	// The URL that Cadenya will send events for any objective assigned to the agent.
@@ -1003,13 +1036,12 @@ type AgentSpec struct {
 	//  * Every memory layer this agent has for that subject loads into the
 	//    cascade whatever its episodic key, followed by the agent's layers for
 	//    the tenant that have no subject. Without this setting an objective
-	//    reads only the layers with its own key or with no key. They rank below
-	//    the objective's own memory_cascade references.
+	//    reads only the layers with its own key or with no key.
 	//  * The episodic_memory key becomes optional. Without one, the agent stores
 	//    memories in its layer for (agent, tenant, subject),
 	//    so it remembers the person across objectives with no key from the
 	//    caller. With one, the keyed layer receives writes and the subject's
-	//    other layers, including that keyless one, still load beneath it.
+	//    other layers, including that keyless one, remain readable.
 	AlwaysIncludeSubjectMemories *bool `json:"alwaysIncludeSubjectMemories,omitempty"`
 	// What this agent's objectives send to the workspace's telemetry
 	//  destinations. An objective keeps the setting its agent had when the
@@ -1389,6 +1421,32 @@ type AssistantToolCall struct {
 	ToolCallID *string `json:"toolCallId,omitempty"`
 }
 
+// AttachmentInput references a completed, unused upload in this workspace.
+//
+//	Use CreateUpload and PUT the file before sending the message. Accepting
+//	the message consumes the upload, even if the queued message is removed.
+type AttachmentInput struct {
+	// Upload ID or external ID. The server derives the name, MIME type and size.
+	UploadID string `json:"uploadId"`
+}
+
+// AttachmentUsage describes the files sent in a single model request,
+//
+//	including any files replayed from earlier messages in the context window.
+//	Both token fields can be absent when attribution is unavailable.
+type AttachmentUsage struct {
+	// Number of files in the request.
+	Count int32 `json:"count"`
+	// Input tokens the provider attributed to media. Includes cached media.
+	//  Providers can attribute extracted PDF text to text instead of media.
+	ReportedTokens *int32 `json:"reportedTokens,omitempty"`
+	// Local o200k_base token count of the non-file prompt when the provider
+	//  lacks a media breakdown. Subtract from inputTokens if strictly smaller
+	//  to estimate attachment tokens. Model tokenization, message formatting
+	//  and hidden reasoning can affect this estimate.
+	TextTokenCount *int32 `json:"textTokenCount,omitempty"`
+}
+
 type AutoModeConfigPassingMode string
 
 const (
@@ -1543,6 +1601,15 @@ type CancelObjectiveRequest struct {
 //	capability is present, caching defaults to ON — a variation opts out
 //	by setting caching_enabled to false.
 type Capability_Caching struct {
+}
+
+// Files accepted alongside text in objective user messages. Text input is
+//
+//	implicit for language models. Omit this capability for text-only models.
+type Capability_FileInput struct {
+	// Exact MIME types the model accepts as input. Outputs remain text.
+	//  Audio and video inputs require Gemini or Vertex AI.
+	MediaTypes []string `json:"mediaTypes"`
 }
 
 // Per-request output token cap (ModelConfig.max_output_tokens).
@@ -1730,36 +1797,31 @@ type Config_OpenAPI struct {
 	ServerURL *string `json:"serverUrl,omitempty"`
 }
 
-// ContextLengths is the measured character length of each distinct component
+// ContextLengths measures the UTF-8 byte length of each text component in
 //
-//	of an iteration's assembled context window. Values are raw character
-//	lengths of the component as assembled into the request — token estimates
-//	are derived by the client against input_tokens (component share =
-//	component length / sum of all lengths).
-//
-//	New components are added as new fields — wire-compatible; absent
-//	components read as 0.
+//	the assembled request. Divide each length by the sum of these lengths to
+//	get its share of measured text. Files are tracked separately in AttachmentUsage.
 type ContextLengths struct {
-	// Character length of the objective's base system prompt (rendered variation
-	//  template). Not tokens -- see the message comment.
+	// UTF-8 byte length of the objective's base system prompt (rendered variation
+	//  template).
 	SystemPrompt int32 `json:"systemPrompt"`
-	// Character length of the episodic memory appendix attached to the system prompt.
+	// UTF-8 byte length of the episodic memory appendix attached to the system prompt.
 	//  Field numbers here are stored with every iteration, so they keep their
 	//  values: 2 was the length of the memory skills listing and stays unused.
 	EpisodicMemory int32 `json:"episodicMemory"`
-	// Character length of the discoverable/available-tools appendix attached to the
+	// UTF-8 byte length of the discoverable/available-tools appendix attached to the
 	//  system prompt.
 	AvailableTools int32 `json:"availableTools"`
-	// Character length of the serialized tool definitions sent with the completion
+	// UTF-8 byte length of the serialized tool definitions sent with the completion
 	//  request (names, descriptions, and JSON-schema parameters).
 	ToolDefinitions int32 `json:"toolDefinitions"`
-	// Character length of the chat history messages with the user role.
+	// UTF-8 byte length of the chat history messages with the user role.
 	UserMessages int32 `json:"userMessages"`
-	// Character length of the chat history messages with the assistant role.
+	// UTF-8 byte length of the chat history messages with the assistant role.
 	AssistantMessages int32 `json:"assistantMessages"`
-	// Character length of the tool results present in the chat history.
+	// UTF-8 byte length of the tool results present in the chat history.
 	ToolResults int32 `json:"toolResults"`
-	// Character length of the skill catalog attached to the system prompt: the
+	// UTF-8 byte length of the skill catalog attached to the system prompt: the
 	//  keys and descriptions of the objective's skills. Skill bodies the model
 	//  loaded count as tool results.
 	SkillCatalog *int32 `json:"skillCatalog,omitempty"`
@@ -1788,6 +1850,11 @@ type ContinueObjectiveRequest struct {
 	//  up before its next assistant turn. Queued messages can be listed and removed
 	//  until then.
 	Enqueue *bool `json:"enqueue,omitempty"`
+	// Ordered files after the message text, including when queued. The same
+	//  file types, model requirements and limits apply as on create. Compact
+	//  before exceeding 5 PDFs, 20 images, 1 audio clip, 1 video or 10 MiB
+	//  in the current window.
+	Attachments []AttachmentInput `json:"attachments,omitempty"`
 }
 
 // ContinueObjectiveResponse reports whether the message joined the conversation
@@ -2050,6 +2117,13 @@ type CreateAndStreamObjectiveRequest struct {
 	//  found from the trace that started it. Trace headers on the request
 	//  itself are ignored: pass the context here.
 	TracingContext *TracingContext `json:"tracingContext,omitempty"`
+	// Ordered files after the explicit or rendered first user message. Up to four
+	//  files per turn, each at most 3932160 bytes. Fetch the model with
+	//  Cadenya-Edition: 2027-01-01 and check spec.capabilities for
+	//  fileInput.mediaTypes. Supported formats are PDF, JPEG, PNG, WebP and,
+	//  on Gemini or Vertex AI, WAV, MP3 and MP4. A context window can hold
+	//  up to 5 PDFs, 20 images, 1 audio clip and 1 video, 10 MiB total.
+	Attachments []AttachmentInput `json:"attachments,omitempty"`
 	// Also stream transient assistantMessageDelta and reasoningDelta events:
 	//  text fragments as the model generates them, ahead of the durable
 	//  assistantMessage and reasoning events. Off by default. Applies only to
@@ -2224,16 +2298,9 @@ type CreateObjectiveRequest struct {
 	FirstUserMessage *string `json:"firstUserMessage,omitempty"`
 	// Secrets that can be used in the headers for tool calls using the secret interpolation format.
 	Secrets []CreateObjectiveRequest_Secret `json:"secrets,omitempty"`
-	// Memory layers/entries layered over the baseline cascade inherited
-	//  from the selected variation — element-level rules over inherited
-	//  styles, in CSS terms.
-	//
-	//  Array order is resolution order: EARLIER elements are more specific
-	//  and are consulted first. Entries pinned via memory_entry_id behave
-	//  as single-entry layers at their position.
-	//
-	//  Layers whose scope matches the objective attach themselves and need
-	//  no reference here.
+	// Additional layer or entry references to mount on this objective.
+	//  A pin grants access only to the named entry. Order does not affect
+	//  which entries are visible. Matching scoped layers attach automatically.
 	MemoryCascade []MemoryReference `json:"memoryCascade,omitempty"`
 	// Arbitrary data rendered into the selected variation's first_user_message_template
 	//  (liquid) to produce the first user message. Separate from `system_prompt_data`,
@@ -2284,6 +2351,13 @@ type CreateObjectiveRequest struct {
 	//  found from the trace that started it. Trace headers on the request
 	//  itself are ignored: pass the context here.
 	TracingContext *TracingContext `json:"tracingContext,omitempty"`
+	// Ordered files after the explicit or rendered first user message. Up to four
+	//  files per turn, each at most 3932160 bytes. Fetch the model with
+	//  Cadenya-Edition: 2027-01-01 and check spec.capabilities for
+	//  fileInput.mediaTypes. Supported formats are PDF, JPEG, PNG, WebP and,
+	//  on Gemini or Vertex AI, WAV, MP3 and MP4. A context window can hold
+	//  up to 5 PDFs, 20 images, 1 audio clip and 1 video, 10 MiB total.
+	Attachments []AttachmentInput `json:"attachments,omitempty"`
 }
 
 // Whether the sub-agents this objective starts receive a copy of this
@@ -2638,6 +2712,15 @@ type GetObjectiveDiagnosticsResponse struct {
 	Diagnostics *ObjectiveDiagnostics `json:"diagnostics"`
 }
 
+type GetObjectiveEventAttachmentResponse struct {
+	// Metadata recorded with the message.
+	Attachment *ObjectiveAttachment `json:"attachment"`
+	// Signed GET URL. Do not send API credentials when following the URL.
+	DownloadURL string `json:"downloadUrl"`
+	// Request a new URL after this time.
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
 type GetToolSetOpenAPISpecResponse struct {
 	// The consumed OpenAPI specification as a JSON string.
 	Spec string `json:"spec"`
@@ -2904,13 +2987,9 @@ type MCP_Annotations struct {
 	OpenWorldHint *bool `json:"openWorldHint,omitempty"`
 }
 
-// MemoryEntry is a single keyed value within a MemoryLayer. Entries are
+// MemoryEntry is a keyed value within a MemoryLayer. Keys are unique within
 //
-//	addressed by their key, which follows the S3 object key safe-character
-//	convention (see MemoryEntrySpec.key for the full rule). Keys are unique
-//	within a single layer; the same key may appear in multiple layers, in which
-//	case the cascade walk determines which one wins for a given objective (most
-//	specific layer first).
+//	a layer. Its layer ID and entry ID identify the entry across key changes.
 //
 //	MemoryEntry is the summary shape, returned by ListMemoryEntries. It does
 //	not carry the entry body — callers that need the body must fetch the entry
@@ -3027,8 +3106,7 @@ type MemoryEntrySpec struct {
 	//    - Case-sensitive
 	//    - Unique within the parent layer
 	//
-	//  The key is what the model passes to get_memory to load the entry's
-	//  content.
+	//  Agents can search for the key and read the entry by its memory URI.
 	Key string `json:"key"`
 	// One-line summary of the entry, listed next to its key in the memory the
 	//  model is shown. The model uses it to decide whether to load the body, so
@@ -3048,12 +3126,12 @@ type MemoryEntryUpdateSpec struct {
 	UploadID    *string `json:"uploadId,omitempty"`
 }
 
-// MemoryLayer is a named container of memory entries that can be composed into
+// MemoryLayer is a volume of keyed entries mounted on an objective. A shared
 //
-//	an objective's memory cascade. A layer belongs to an agent and can be narrowed
-//	to a tenant, a subject and an episodic key.
-//
-//	See "Memory cascade composition" above for how layers compose at lookup time.
+//	layer requires an agent assignment and can be used without episodic memory.
+//	Scope determines which layers apply. Entries with the same key in different
+//	layers are independent, each with its own memory://{memoryLayerId}/{memoryEntryId}
+//	URI. For example, the agent can read both a general and a tenant-specific policy.
 type MemoryLayer struct {
 	Metadata *ResourceMetadata `json:"metadata"`
 	Spec     *MemoryLayerSpec  `json:"spec"`
@@ -3078,24 +3156,31 @@ type MemoryLayerInfo struct {
 	Subject *SubjectReference `json:"subject,omitempty"`
 }
 
+// Immutable. Defaults to agent scope for existing clients.
+type MemoryLayerSpecScope string
+
+const (
+	MemoryLayerSpecScopeMemoryLayerScopeUnspecified MemoryLayerSpecScope = "MEMORY_LAYER_SCOPE_UNSPECIFIED"
+	MemoryLayerSpecScopeMemoryLayerScopeAgent       MemoryLayerSpecScope = "MEMORY_LAYER_SCOPE_AGENT"
+	MemoryLayerSpecScopeMemoryLayerScopeShared      MemoryLayerSpecScope = "MEMORY_LAYER_SCOPE_SHARED"
+)
+
 type MemoryLayerSpec struct {
-	// Human-readable description of the layer's purpose. Layers the runtime
-	//  creates have a generated description.
-	Description *string `json:"description,omitempty"`
+	// Immutable. Defaults to agent scope for existing clients.
+	Scope       *MemoryLayerSpecScope `json:"scope,omitempty"`
+	Description *string               `json:"description,omitempty"`
 	// For layers with a finite lifetime, the time at which the layer becomes
 	//  eligible for cleanup. Set by the system from the agent's
 	//  episodic_memory_ttl; unset for persistent layers.
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
-	// The agent this memory belongs to. Required on create, where it accepts
-	//  the canonical agent_… ID or external_id:<value>; reads return the
-	//  canonical ID. Cannot be changed. Empty only on layers created before
-	//  layers belonged to agents; no objective reads those by scope.
-	AgentID string `json:"agentId"`
-	// Separates several layers of the same agent, tenant and subject. An
+	// Required for agent scope and forbidden for shared scope. Accepts a
+	//  canonical ID or external_id reference on creation. Immutable.
+	AgentID *string `json:"agentId,omitempty"`
+	// Forbidden for shared layers. Separates layers of one agent. An
 	//  objective created with this episodic_memory key reads and writes the
 	//  layer; a layer with no key is read by every objective in its scope.
 	//  Optional on create; cannot be changed.
-	EpisodicKey string `json:"episodicKey"`
+	EpisodicKey *string `json:"episodicKey,omitempty"`
 	// The tenant this layer is narrowed to: asserted on CreateMemoryLayerRequest,
 	//  or on the objective the runtime created the layer for. Unset when none was
 	//  asserted. The same key under different tenants never shares memory.
@@ -3123,20 +3208,17 @@ type MemoryRead struct {
 	MemoryEntryID string `json:"memoryEntryId"`
 }
 
-// MemoryReference identifies a memory layer or a specific entry within
+// MemoryReference mounts a layer or a single entry on an objective.
 //
-//	one, for composition into a memory cascade. Used on objectives (where
-//	entry pinning is permitted).
+//	An entry URI uses the canonical IDs of these two resources.
 //
 //	memory_layer_id accepts both the canonical form (memlyr_…) and the
 //	external-id form (external_id:my-custom-id). The same applies to
 //	memory_entry_id when set.
 type MemoryReference struct {
 	MemoryLayerID string `json:"memoryLayerId"`
-	// When set, inserts only this entry from memory_layer_id into the cascade —
-	//  behaves as a single-entry layer (only this key resolves at this
-	//  position). The entry must belong to memory_layer_id; mismatches are
-	//  rejected with InvalidArgument.
+	// When set, this reference exposes only the named entry. The entry must
+	//  belong to memory_layer_id. Mismatches are rejected with InvalidArgument.
 	MemoryEntryID *string `json:"memoryEntryId,omitempty"`
 }
 
@@ -3263,9 +3345,9 @@ type ModelSpec struct {
 	//  is not known and cached tokens are costed at the input rate. Effective
 	//  price on reads, see input_price_per_million_tokens.
 	CachedInputPricePerMillionTokens *string `json:"cachedInputPricePerMillionTokens,omitempty"`
-	// The inference knobs this model supports. Catalog data; drives which
-	//  ModelConfig fields a variation on this model may set. Reasoning support
-	//  (and its mode) lives here too, as the "reasoning" capability.
+	// Inference settings and behaviors the model supports, one entry per type.
+	//  The 2027-01-01 edition includes fileInput with the supported MIME types.
+	//  Requests without Cadenya-Edition omit fileInput and preserve it on edits.
 	Capabilities []ModelSpec_Capability `json:"capabilities"`
 	// The identifier the provider expects in inference requests, exactly as the
 	//  provider spells it: an OpenAI model name, a Vertex publisher model
@@ -3294,6 +3376,7 @@ type ModelSpec_Capability struct {
 	Streaming            *ModelSpec_Capability_Streaming            `json:"-"`
 	MidConversationTools *ModelSpec_Capability_MidConversationTools `json:"-"`
 	StructuredOutput     *ModelSpec_Capability_StructuredOutput     `json:"-"`
+	FileInput            *ModelSpec_Capability_FileInput            `json:"-"`
 }
 
 func (u ModelSpec_Capability) MarshalJSON() ([]byte, error) {
@@ -3337,6 +3420,10 @@ func (u ModelSpec_Capability) MarshalJSON() ([]byte, error) {
 	}
 	if u.StructuredOutput != nil {
 		chosen = u.StructuredOutput
+		count++
+	}
+	if u.FileInput != nil {
+		chosen = u.FileInput
 		count++
 	}
 	if count == 0 {
@@ -3408,6 +3495,12 @@ func NewModelSpec_CapabilityStructuredOutput(v ModelSpec_Capability_StructuredOu
 	return ModelSpec_Capability{StructuredOutput: &v}
 }
 
+// NewModelSpec_CapabilityFileInput returns a ModelSpec_Capability with the FileInput variant selected.
+func NewModelSpec_CapabilityFileInput(v ModelSpec_Capability_FileInput) ModelSpec_Capability {
+	v.Type = "fileInput"
+	return ModelSpec_Capability{FileInput: &v}
+}
+
 func (u *ModelSpec_Capability) UnmarshalJSON(data []byte) error {
 	*u = ModelSpec_Capability{}
 	var probe struct {
@@ -3450,6 +3543,9 @@ func (u *ModelSpec_Capability) UnmarshalJSON(data []byte) error {
 	case "structuredOutput":
 		u.StructuredOutput = new(ModelSpec_Capability_StructuredOutput)
 		return json.Unmarshal(data, u.StructuredOutput)
+	case "fileInput":
+		u.FileInput = new(ModelSpec_Capability_FileInput)
+		return json.Unmarshal(data, u.FileInput)
 	}
 	return fmt.Errorf("ModelSpec_Capability: unknown type %q", probe.Tag)
 }
@@ -3584,16 +3680,9 @@ type Objective struct {
 	Secrets []Objective_Secret `json:"secrets"`
 	// Arbitrary data rendered into the variation's system_prompt_template
 	SystemPromptData map[string]any `json:"systemPromptData,omitempty"`
-	// Memory layers/entries layered over the baseline cascade inherited
-	//  from the selected variation — element-level rules over inherited
-	//  styles, in CSS terms.
-	//
-	//  Array order is resolution order: EARLIER elements are more specific
-	//  and are consulted first. Entries pinned via memory_entry_id behave
-	//  as single-entry layers at their position.
-	//
-	//  Layers whose scope matches the objective attach themselves and need
-	//  no reference here.
+	// Additional layer or entry references to mount on this objective.
+	//  A pin grants access only to the named entry. Order does not affect
+	//  which entries are visible. Matching scoped layers attach automatically.
 	MemoryCascade []MemoryReference `json:"memoryCascade"`
 	// The output of the objective, populated when the objective completes. Will match the schema of output_json_schema or output_json_inferred.
 	//  This will only be set if the state of the objective is set to OBJECTIVE_STATE_FINALIZED
@@ -3620,6 +3709,17 @@ type Objective struct {
 	// The caller's trace context the objective was created with. A sub-agent
 	//  carries its root objective's.
 	TracingContext *TracingContext `json:"tracingContext,omitempty"`
+}
+
+// ObjectiveAttachment describes a file pinned to a user message. File
+//
+//	bytes and storage URLs are never included in conversation history.
+type ObjectiveAttachment struct {
+	ID          string `json:"id"`
+	UploadID    string `json:"uploadId"`
+	Filename    string `json:"filename"`
+	ContentType string `json:"contentType"`
+	SizeBytes   string `json:"sizeBytes"`
 }
 
 // ObjectiveCancelled is the terminal event written when an objective is
@@ -3670,20 +3770,18 @@ type ObjectiveContextWindowInfo struct {
 	CreatedBy *Profile           `json:"createdBy,omitempty"`
 }
 
-// Context-usage breakdown measured for a single iteration at request-assembly
-//
-//	time. It reports how much of the context window each component occupies so
-//	tool parameters, memory cascades, and prompts can be tuned against real
-//	token usage.
+// ObjectiveDiagnostics describes the input to one model call.
 type ObjectiveDiagnostics struct {
-	// Measured character lengths per context component.
+	// Measured UTF-8 byte lengths per text component.
 	ContextLengths *ContextLengths `json:"contextLengths"`
-	// Input tokens reported by the LLM provider for the iteration's completion.
+	// Total input tokens reported by the provider, including files and cached input.
 	InputTokens int32 `json:"inputTokens"`
 	// The portion of input_tokens served from the provider's prompt cache.
 	//  Lets clients distinguish "big but cached" from "big and paid fresh
 	//  every iteration".
 	CachedInputTokens int32 `json:"cachedInputTokens"`
+	// Present on calls with attachments recorded since file tracking began.
+	AttachmentUsage *AttachmentUsage `json:"attachmentUsage,omitempty"`
 }
 
 type ObjectiveElicitationState string
@@ -3772,12 +3870,9 @@ type ObjectiveEpisodicConfig struct {
 	//  objective's key, or for its subject when no key was given. The agent's
 	//  store_memory writes go here. Populated by the system at objective creation.
 	MemoryLayerID string `json:"memoryLayerId"`
-	// Layers loaded because the agent has always_include_subject_memories on and
-	//  the objective asserted a subject: the subject's layers, then its tenant's
-	//  layers that have no subject, in resolution order and excluding
-	//  memory_layer_id. They sit after Objective.memory_cascade and before the
-	//  variation's layers in effective_memory_cascade. Snapshotted at creation,
-	//  and capped at 25 layers.
+	// Other layers matching the objective's scope at creation, excluding
+	//  memory_layer_id. Up to 25 historical layers can be included in addition
+	//  to eligible shared assignments.
 	IncludedMemoryLayerIds []string `json:"includedMemoryLayerIds,omitempty"`
 }
 
@@ -4326,14 +4421,9 @@ type ObjectiveInfo struct {
 	TotalContextWindows int32    `json:"totalContextWindows"`
 	TotalIterations     int32    `json:"totalIterations"`
 	CreatedBy           *Profile `json:"createdBy"`
-	// The effective memory cascade at objective creation time: the
-	//  episodic layer (when present), then Objective.memory_cascade, then the
-	//  subject and tenant layers in episodic_memory.included_memory_layer_ids,
-	//  then the variation's baseline layers by ascending position. Order is
-	//  resolution order — index 0 is the most specific and is consulted
-	//  first; the first layer containing a key wins. Returned on reads so
-	//  clients can see exactly what the objective resolves against without
-	//  re-joining variation state.
+	// Layers and entry pins mounted at creation, in display order. Entries
+	//  with the same key in different layers keep their own URIs and remain
+	//  individually discoverable. Shared access is rechecked at use time.
 	EffectiveMemoryCascade []MemoryReference `json:"effectiveMemoryCascade"`
 	// Agent details (not snapshotted).
 	Agent *ResourceMetadata `json:"agent"`
@@ -5045,7 +5135,8 @@ type QueuedCompaction struct {
 
 // QueuedUserMessage is a user message waiting to join the conversation.
 type QueuedUserMessage struct {
-	Content string `json:"content"`
+	Content     string                `json:"content"`
+	Attachments []ObjectiveAttachment `json:"attachments,omitempty"`
 }
 
 // Reasoning carries the human-readable reasoning text a model produced while
@@ -5108,6 +5199,12 @@ type RemoveAPIKeyWorkspaceRequest struct {
 	// The workspace to remove. Accepts the canonical ID or the
 	//  `external_id:<value>` form.
 	WorkspaceID string `json:"workspaceId"`
+}
+
+type RemoveAgentMemoryLayerAssignmentRequest struct {
+	WorkspaceID   *string `json:"workspaceId,omitempty"`
+	AgentID       *string `json:"agentId,omitempty"`
+	MemoryLayerID string  `json:"memoryLayerId"`
 }
 
 // Detach a target by its foreign key. Removing an unassigned target returns
@@ -8099,6 +8196,21 @@ type UpdateAgentJudgeRequest struct {
 	UpdateMask string `json:"updateMask"`
 }
 
+type UpdateAgentMemoryLayerAssignmentRequestAccess string
+
+const (
+	UpdateAgentMemoryLayerAssignmentRequestAccessAccessUnspecified UpdateAgentMemoryLayerAssignmentRequestAccess = "ACCESS_UNSPECIFIED"
+	UpdateAgentMemoryLayerAssignmentRequestAccessAccessReadOnly    UpdateAgentMemoryLayerAssignmentRequestAccess = "ACCESS_READ_ONLY"
+	UpdateAgentMemoryLayerAssignmentRequestAccessAccessReadWrite   UpdateAgentMemoryLayerAssignmentRequestAccess = "ACCESS_READ_WRITE"
+)
+
+type UpdateAgentMemoryLayerAssignmentRequest struct {
+	WorkspaceID   *string                                       `json:"workspaceId,omitempty"`
+	AgentID       *string                                       `json:"agentId,omitempty"`
+	MemoryLayerID string                                        `json:"memoryLayerId"`
+	Access        UpdateAgentMemoryLayerAssignmentRequestAccess `json:"access"`
+}
+
 // Update agent pool request
 type UpdateAgentPoolRequest struct {
 	// Workspace ID.
@@ -8216,6 +8328,8 @@ type UpdateMemoryEntryRequest struct {
 	Metadata      *UpdateResourceMetadata `json:"metadata,omitempty"`
 	Spec          *MemoryEntryUpdateSpec  `json:"spec,omitempty"`
 	UpdateMask    *string                 `json:"updateMask,omitempty"`
+	// The entry's metadata.revision when read. Required for shared entries. A stale revision returns a conflict.
+	ExpectedRevision *string `json:"expectedRevision,omitempty"`
 }
 
 type UpdateMemoryLayerRequest struct {
@@ -8429,7 +8543,8 @@ type UploadSpec struct {
 }
 
 type UserMessage struct {
-	Content string `json:"content"`
+	Content     string                `json:"content"`
+	Attachments []ObjectiveAttachment `json:"attachments,omitempty"`
 }
 
 // A tool, tool set, sub-agent, or agent pool assigned to a variation, identified only by
@@ -8698,6 +8813,22 @@ type Widget struct {
 	State WidgetState `json:"state"`
 }
 
+// WidgetAttachmentsSpec narrows the platform limits for visitor uploads.
+//
+//	The selected model must also support each requested media type.
+type WidgetAttachmentsSpec struct {
+	// Maximum files on a single message. Defaults to 4.
+	MaxFilesPerMessage *int32 `json:"maxFilesPerMessage,omitempty"`
+	// Maximum bytes per file. Defaults to 3.75 MiB or the configured context
+	//  limit, whichever is smaller.
+	MaxFileSizeBytes *int32 `json:"maxFileSizeBytes,omitempty"`
+	// Combined file size across the context window, including queued messages.
+	//  Defaults to 10 MiB.
+	MaxContextSizeBytes *int32 `json:"maxContextSizeBytes,omitempty"`
+	// Allowed MIME types. An empty list permits all supported types.
+	MediaTypes []string `json:"mediaTypes,omitempty"`
+}
+
 // WidgetInfo provides read-only server-derived data about a widget.
 type WidgetInfo struct {
 	// The widget's DNS label — the single hostname label under the widgets
@@ -8890,6 +9021,10 @@ type WidgetSpec struct {
 	//  every browser request. Exact origins only (scheme + host + optional
 	//  port), no paths, no wildcard subdomains.
 	OriginAllowlist []string `json:"originAllowlist,omitempty"`
+	// Omit to disable new uploads, or supply an empty object for platform
+	//  defaults. To turn uploads off on an existing widget, mask spec.attachments
+	//  explicitly and leave the field unset.
+	Attachments *WidgetAttachmentsSpec `json:"attachments,omitempty"`
 }
 
 // Lifecycle status of the workspace. Archived workspaces reject all
@@ -9887,6 +10022,11 @@ type ModelSpec_Capability_StructuredOutput struct {
 	StructuredOutput *Capability_StructuredOutput `json:"structuredOutput"`
 }
 
+type ModelSpec_Capability_FileInput struct {
+	Type      string                `json:"type"`
+	FileInput *Capability_FileInput `json:"fileInput"`
+}
+
 type CreateAndStreamObjectiveResponse_Objective struct {
 	Type string `json:"type"`
 	// The objective. Sent exactly once, as the first message. On a repeated
@@ -10104,6 +10244,30 @@ const (
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeToolTaskFinished         AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeSkillInvoked             AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"
 	AgentServiceListAgentWebhookDeliveriesEventTypeObjectiveEventTypeFeedbackSubmitted        AgentServiceListAgentWebhookDeliveriesEventType = "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"
+)
+
+type AddAgentMemoryLayerAssignmentRequestAccess2 string
+
+const (
+	AddAgentMemoryLayerAssignmentRequestAccess2AccessUnspecified AddAgentMemoryLayerAssignmentRequestAccess2 = "ACCESS_UNSPECIFIED"
+	AddAgentMemoryLayerAssignmentRequestAccess2AccessReadOnly    AddAgentMemoryLayerAssignmentRequestAccess2 = "ACCESS_READ_ONLY"
+	AddAgentMemoryLayerAssignmentRequestAccess2AccessReadWrite   AddAgentMemoryLayerAssignmentRequestAccess2 = "ACCESS_READ_WRITE"
+)
+
+type UpdateAgentMemoryLayerAssignmentRequestAccess2 string
+
+const (
+	UpdateAgentMemoryLayerAssignmentRequestAccess2AccessUnspecified UpdateAgentMemoryLayerAssignmentRequestAccess2 = "ACCESS_UNSPECIFIED"
+	UpdateAgentMemoryLayerAssignmentRequestAccess2AccessReadOnly    UpdateAgentMemoryLayerAssignmentRequestAccess2 = "ACCESS_READ_ONLY"
+	UpdateAgentMemoryLayerAssignmentRequestAccess2AccessReadWrite   UpdateAgentMemoryLayerAssignmentRequestAccess2 = "ACCESS_READ_WRITE"
+)
+
+type MemoryServiceListMemoryLayersScope string
+
+const (
+	MemoryServiceListMemoryLayersScopeMemoryLayerScopeUnspecified MemoryServiceListMemoryLayersScope = "MEMORY_LAYER_SCOPE_UNSPECIFIED"
+	MemoryServiceListMemoryLayersScopeMemoryLayerScopeAgent       MemoryServiceListMemoryLayersScope = "MEMORY_LAYER_SCOPE_AGENT"
+	MemoryServiceListMemoryLayersScopeMemoryLayerScopeShared      MemoryServiceListMemoryLayersScope = "MEMORY_LAYER_SCOPE_SHARED"
 )
 
 type ModelServiceListModelsType string
@@ -10593,19 +10757,17 @@ type MemoryLayerInfoParam struct {
 // MemoryLayerSpecParam is the request-direction view of MemoryLayerSpec:
 // server-owned (readOnly) fields are not accepted as input.
 type MemoryLayerSpecParam struct {
-	// Human-readable description of the layer's purpose. Layers the runtime
-	//  creates have a generated description.
-	Description *string `json:"description,omitempty"`
-	// The agent this memory belongs to. Required on create, where it accepts
-	//  the canonical agent_… ID or external_id:<value>; reads return the
-	//  canonical ID. Cannot be changed. Empty only on layers created before
-	//  layers belonged to agents; no objective reads those by scope.
-	AgentID string `json:"agentId"`
-	// Separates several layers of the same agent, tenant and subject. An
+	// Immutable. Defaults to agent scope for existing clients.
+	Scope       *MemoryLayerSpecScope `json:"scope,omitempty"`
+	Description *string               `json:"description,omitempty"`
+	// Required for agent scope and forbidden for shared scope. Accepts a
+	//  canonical ID or external_id reference on creation. Immutable.
+	AgentID *string `json:"agentId,omitempty"`
+	// Forbidden for shared layers. Separates layers of one agent. An
 	//  objective created with this episodic_memory key reads and writes the
 	//  layer; a layer with no key is read by every objective in its scope.
 	//  Optional on create; cannot be changed.
-	EpisodicKey string `json:"episodicKey"`
+	EpisodicKey *string `json:"episodicKey,omitempty"`
 }
 
 // ModelParam is the request-direction view of Model:

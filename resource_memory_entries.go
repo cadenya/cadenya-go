@@ -124,7 +124,8 @@ func (b *MemoryEntryRetrieveBuilder) ToParams() *MemoryEntryRetrieveParams {
 }
 
 type MemoryEntryDeleteParams struct {
-	WorkspaceID *string `json:"workspaceId,omitempty"`
+	WorkspaceID      *string `json:"workspaceId,omitempty"`
+	ExpectedRevision *string `json:"expectedRevision,omitempty"`
 }
 
 // MemoryEntryDeleteBuilder builds a MemoryEntryDeleteParams fluently.
@@ -137,6 +138,11 @@ func (b *MemoryEntryDeleteBuilder) WorkspaceID(v string) *MemoryEntryDeleteBuild
 	return b
 }
 
+func (b *MemoryEntryDeleteBuilder) ExpectedRevision(v string) *MemoryEntryDeleteBuilder {
+	b.params.ExpectedRevision = &v
+	return b
+}
+
 // ToParams returns the built params, ready to pass to the SDK method.
 func (b *MemoryEntryDeleteBuilder) ToParams() *MemoryEntryDeleteParams {
 	p := b.params
@@ -144,10 +150,11 @@ func (b *MemoryEntryDeleteBuilder) ToParams() *MemoryEntryDeleteParams {
 }
 
 type MemoryEntryUpdateParams struct {
-	WorkspaceID *string                 `json:"workspaceId,omitempty"`
-	Metadata    *UpdateResourceMetadata `json:"metadata,omitempty"`
-	Spec        *MemoryEntryUpdateSpec  `json:"spec,omitempty"`
-	UpdateMask  *string                 `json:"updateMask,omitempty"`
+	WorkspaceID      *string                 `json:"workspaceId,omitempty"`
+	Metadata         *UpdateResourceMetadata `json:"metadata,omitempty"`
+	Spec             *MemoryEntryUpdateSpec  `json:"spec,omitempty"`
+	UpdateMask       *string                 `json:"updateMask,omitempty"`
+	ExpectedRevision *string                 `json:"expectedRevision,omitempty"`
 }
 
 // MemoryEntryUpdateBuilder builds a MemoryEntryUpdateParams fluently.
@@ -172,6 +179,11 @@ func (b *MemoryEntryUpdateBuilder) Spec(v *MemoryEntryUpdateSpec) *MemoryEntryUp
 
 func (b *MemoryEntryUpdateBuilder) UpdateMask(v string) *MemoryEntryUpdateBuilder {
 	b.params.UpdateMask = &v
+	return b
+}
+
+func (b *MemoryEntryUpdateBuilder) ExpectedRevision(v string) *MemoryEntryUpdateBuilder {
+	b.params.ExpectedRevision = &v
 	return b
 }
 
@@ -335,7 +347,11 @@ func (s *memoryEntriesService) Delete(ctx context.Context, memoryLayerID string,
 		return err
 	}
 	path := fmt.Sprintf("/v1/workspaces/%s/memory_layers/%s/entries/%s", segWorkspaceID, segMemoryLayerID, segID)
-	return s.core.do(ctx, "DELETE", path, nil, nil, nil, opts...)
+	q := url.Values{}
+	if params.ExpectedRevision != nil {
+		q.Set("expectedRevision", (*params.ExpectedRevision))
+	}
+	return s.core.do(ctx, "DELETE", path, q, nil, nil, opts...)
 }
 
 func (s *memoryEntriesService) Update(ctx context.Context, memoryLayerID string, id string, params *MemoryEntryUpdateParams, opts ...RequestOption) (*MemoryEntryDetail, error) {
@@ -368,6 +384,9 @@ func (s *memoryEntriesService) Update(ctx context.Context, memoryLayerID string,
 	}
 	if params.UpdateMask != nil {
 		body["updateMask"] = params.UpdateMask
+	}
+	if params.ExpectedRevision != nil {
+		body["expectedRevision"] = params.ExpectedRevision
 	}
 	var out MemoryEntryDetail
 	if err := s.core.do(ctx, "PATCH", path, nil, body, &out, opts...); err != nil {

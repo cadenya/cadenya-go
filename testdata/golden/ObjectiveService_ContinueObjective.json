@@ -3,6 +3,11 @@
     {
       "request": {
         "body": {
+          "attachments": [
+            {
+              "uploadId": "sample"
+            }
+          ],
           "enqueue": true,
           "message": "sample"
         },
